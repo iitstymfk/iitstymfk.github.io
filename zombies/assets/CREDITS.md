@@ -71,3 +71,8 @@
 ## Perk machines (Nov 27)
 - Metal textures (chipped paint, brushed steel, rivets, rust): **Screaming Brain Studios — Tiny Texture Pack 3**, CC0.
 - Fonts baked into the machine art: **Bungee** (David Jonathan Ross) and **Oswald** (Vernon Adams), SIL Open Font License.
+
+## More box guns (Nov 28)
+- `guns/ak47.glb`, `guns/grease.glb`, `guns/suomi.glb`, `guns/flare.glb`: **Free CC0 Guns & Explosives pack** (3dmodelscc0, itch.io), CC0. Textures reduced to 1K.
+- `guns/famas.glb`, `guns/asval.glb`, `guns/mac10.glb`, `guns/glock.glb`: from "Guns_Pack" (itch.io), same pack as the SMG/LMG/sniper.
+- `guns/deagle.glb`: "Pistols & Revolvers - 18 3D Handguns" by Akuyzer (desert_handgun); free to use in games, not to be redistributed on its own. Reduced to 16k triangles and 1K textures.
