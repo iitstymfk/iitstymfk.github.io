@@ -637,6 +637,7 @@ function asylumMap(){
   D(g, 'J', [[3, 20], [4, 20], [5, 20]]); D(g, 'K', [[3, 10], [4, 10], [5, 10]]); D(g, 'L', [[9, 12], [9, 13]]);
   D(g, 'F', [[26, 23], [26, 24]]); D(g, 'N', [[29, 20], [30, 20], [31, 20]]); D(g, 'P', [[29, 10], [30, 10], [31, 10]]); D(g, 'Q', [[26, 12], [26, 13]]);
   D(g, 'T', [[9, 4], [9, 5]]); D(g, 'U', [[26, 4], [26, 5]]);
+  D(g, 'M', [[17, 7], [18, 7], [17, 8], [18, 8]]); // the fountain (solid)
   D(g, 'W', [[0, 5], [0, 15], [0, 25], [35, 5], [35, 15], [35, 25], [4, 29], [13, 29], [18, 29], [24, 29], [31, 29], [4, 0], [13, 0], [18, 0], [22, 0], [31, 0]]);
   // upstairs: the Chapel over Admissions, the west tower above the Patient Ward
   const u1 = blank(' '), u2 = blank(' '), u3 = blank(' '), u4 = blank(' ');
@@ -665,6 +666,8 @@ function asylumMap(){
     perks: { revive: { x: 10, z: 28, face: [1, 0] }, tough: { x: 1, z: 18, face: [1, 0] }, rapid: { x: 34, z: 8, face: [-1, 0] }, speed: { x: 27, z: 18, face: [1, 0] }, stamina: { x: 8, z: 27, face: [-1, 0] } },
     box: [ { x: 14, z: 17, face: [0, 1] }, { x: 16, z: 1, face: [0, 1] }, { x: 28, z: 28, face: [0, -1] }, { x: 1, z: 7, face: [1, 0] }, { x: 17, z: 17, face: [0, 1], lv: 1 }, { x: 5, z: 28, face: [0, -1], lv: 3 } ],
     upg: { x: 6, z: 14, face: [0, -1], lv: -2 }, power: { x: 12, z: 11, lv: -1 }, parts: true,
+    props: [ { k: 'mbench', x: 13, z: 7, f: [1, 0] }, { k: 'mbench', x: 22, z: 7, f: [-1, 0] }, { k: 'mbench', x: 17, z: 12, f: [0, -1] }, { k: 'bush', x: 10, z: 1 }, { k: 'bush', x: 25, z: 1 },
+      { k: 'bush', x: 10, z: 15 }, { k: 'bush', x: 25, z: 15 }, { k: 'bush', x: 11, z: 9 }, { k: 'bush', x: 24, z: 10 }, { k: 'trolley', x: 20, z: 3, f: [0, 1] } ],
     barrels: [[13, 13, 1], [23, 3, 1], [32, 2, 0], [2, 2, 0, -1]],
     bulbs: [[13, 4], [22, 4], [13, 12], [22, 12], [4.5, 5], [4.5, 15], [4.5, 25], [30.5, 5], [30.5, 15], [30.5, 25], [15, 20], [15, 26], [23.5, 22],
       [14, 22, 1], [21, 22, 1], [4.5, 15, 1], [4.5, 24, 1], [4.5, 15, 2], [4.5, 24, 2], [4.5, 22, 3], [4.5, 24, 4], [4, 5, -1], [9, 9, -1], [4, 6, -2], [9, 11, -2]],
@@ -1636,6 +1639,18 @@ function openDoor(k, fromNet){
   for(let i = 0; i < 12; i++) fx(new THREE.Vector3(D.center.x + rand(-2, 2), rand(.2, 2.5), D.center.z + rand(-1, 1)), { tex: smokeTex, color: 0x6a5f50, life: 1.5, size: .6, size1: 2, op: .6, v: new THREE.Vector3(rand(-.5,.5), .4, rand(-.5,.5)) });
   flowDirty = true; const newRoom = D.rooms.find(r => r !== 0); msg(ROOM_NAMES[D.rooms[1]] + ' opened');
 }
+// the asylum courtyard fountain: a dry stone basin with a cracked angel on a plinth
+if(MAPD.theme === 'asylum'){ const c = wpos(17.5, 7.5), fg = new THREE.Group(); fg.position.copy(c); level.add(fg);
+  const st = mat({ color: 0x77736c, roughness: .95, metalness: 0 }), st2 = mat({ color: 0x5c5852, roughness: 1, metalness: 0 }), wat = mat({ color: 0x1a2a1c, roughness: .15, metalness: .2 });
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.55, .55, 24, 1, true), st); ring.position.y = .27; fg.add(ring);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.5, .1, 8, 28), st); rim.rotation.x = Math.PI / 2; rim.position.y = .56; fg.add(rim);
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.45, 24), wat); pool.rotation.x = -Math.PI / 2; pool.position.y = .3; fg.add(pool);
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(.3, .4, 1.2, 10), st2); plinth.position.y = .6; fg.add(plinth);
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(.6, .25, .25, 16), st); bowl.position.y = 1.28; fg.add(bowl);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.13, .22, .75, 10), st2); body.position.y = 1.78; fg.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.12, 10, 8), st2); head.position.y = 2.28; fg.add(head);
+  for(const sx of [-1, 1]){ const wing = new THREE.Mesh(new THREE.BoxGeometry(.04, .55, .32), st2); wing.position.set(sx * .2, 1.95, -.12); wing.rotation.set(-.3, sx * .5, sx * .35); fg.add(wing); }
+  for(const o of fg.children){ o.castShadow = SHADOWS; o.receiveShadow = SHADOWS; } }
 // windows
 const WINS = [];
 const BRICK_G = { brick: new THREE.BoxGeometry(CELL / 3 - .03, .245, .24), mortar: new THREE.BoxGeometry(CELL * 1.02, .27, .2) };
