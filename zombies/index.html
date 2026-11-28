@@ -1322,6 +1322,7 @@ const W = {
   glock:   { name: 'G18 Auto', up: 'Glockenspiel', model: 'glock', snd: 'pistol', dmg: 50, head: 2.5, rpm: 1100, auto: true, mag: 19, res: 190, reload: 1.4, spread: .03, ads: .012, kick: .014, box: 1 },
   deagle:  { name: 'Sand Viper .50', up: 'Sidewinder', model: 'deagle', snd: 'revolver', dmg: 260, head: 3.5, rpm: 150, auto: false, mag: 7, res: 63, reload: 2.0, spread: .018, ads: .003, kick: .085, pierce: 2, box: 1 },
   flare:   { name: 'Flare Gun', up: 'Hellfire Flare', model: 'flare', snd: 'shotgun', dmg: 900, head: 1, rpm: 70, auto: false, mag: 1, res: 24, reload: 1.5, spread: .01, ads: .004, kick: .06, proj: 1, splash: 2.6, pcol: 0xff5a20, pcolUp: 0xff2a80, box: .6 },
+  deathm:  { name: 'Death Machine', up: 'Death Machine', model: 'lmg', dmg: 320, head: 2, rpm: 1050, auto: true, mag: 999, res: 0, reload: 1, spread: .03, ads: .03, kick: .012, pierce: 3, egg: 1, tint: 0x8a8a90 },
   plasma:  { name: 'Plasma Pistol', up: 'Nova Cannon', model: 'plasma', dmg: 1100, head: 1, rpm: 220, auto: false, mag: 20, res: 160, reload: 2.4, spread: .01, ads: .004, kick: .04, proj: 1, splash: 2.3, box: .45 },
 };
 const WALL = { rifle: 500, smg: 1000, ar: 1400, shotgun: 1500, revolver: 1200, lmg: 2500, sniper: 2000 };
@@ -1812,11 +1813,11 @@ function placeBox(i){
   BOX.inter.pos.copy(c).add(new THREE.Vector3(L.face[0] * .9, 1.2, L.face[1] * .9)); flowDirty = true;
 }
 BOX.inter = { pos: new THREE.Vector3(), r: 2.3, prompt(){
-    if(BOX.state === 'idle') return [`Press <b>${KEY}</b> for a random weapon`, 950];
+    if(BOX.state === 'idle') return [`Press <b>${KEY}</b> for a random weapon${fsT > 0 ? ' (FIRE SALE)' : ''}`, boxCost()];
     if(BOX.state === 'offer') return [`Press <b>${KEY}</b> to take ${W[BOX.offer].name}`, 0];
     return null; },
   use(){
-    if(BOX.state === 'idle'){ if(!spend(950)) return; BOX.state = 'spin'; BOX.t = 0; BOX.uses++; SND.boxSpin(); }
+    if(BOX.state === 'idle'){ BOX.paid = boxCost(); if(!spend(BOX.paid)) return; BOX.state = 'spin'; BOX.t = 0; BOX.uses++; SND.boxSpin(); }
     else if(BOX.state === 'offer'){ giveGun(newGun(BOX.offer)); SND.buy(); BOX.state = 'close'; BOX.t = 0; clearDisp(); }
   } };
 INTER.push(BOX.inter); placeBox(Math.floor(Math.random() * Math.max(1, BOXLOCS.length)));
@@ -1836,7 +1837,7 @@ function updBox(dt){
     BOX.disp.position.y = .7 + Math.min(1, BOX.t / 4) * .55; BOX.swapT -= dt;
     if(BOX.swapT <= 0){ showDisp(boxRoll()); BOX.swapT = .08 + BOX.t * .045; }
     if(BOX.t >= 4){
-      if(BOX.uses > 3 && Math.random() < .14){ BOX.state = 'bear'; BOX.t = 0; showDisp('bear'); P.points += 950; hudPts(); msg('The box is moving! You got your 950 back'); tn({ f: 220, f2: 110, type: 'sawtooth', dur: 1.2, vol: .15 }); }
+      if(BOX.uses > 3 && fsT <= 0 && Math.random() < .14){ BOX.state = 'bear'; BOX.t = 0; showDisp('bear'); P.points += BOX.paid || 950; hudPts(); msg(`The box is moving! You got your ${BOX.paid || 950} back`); tn({ f: 220, f2: 110, type: 'sawtooth', dur: 1.2, vol: .15 }); }
       else { BOX.offer = boxRoll(); showDisp(BOX.offer); BOX.state = 'offer'; BOX.t = 0; }
     }
   } else if(BOX.state === 'offer'){
@@ -1862,12 +1863,12 @@ const UPG = { x: MAPD.upg ? MAPD.upg.x : -1, z: MAPD.upg ? MAPD.upg.z : -1, face
       if(!power) return ['You need to turn on the power first', 0, true];
       if(UPG.state === 'ready') return [`Press <b>${KEY}</b> to take ${W[UPG.gun.k].up}`, 0];
       if(UPG.state !== 'idle') return null;
-      const g = P.guns[P.gi]; if(!g || P.reloadT > 0) return null; if(g.up) return ['This weapon is already upgraded', 0, true];
+      const g = P.guns[P.gi]; if(!g || P.reloadT > 0 || g.k === 'deathm') return null; if(g.up) return ['This weapon is already upgraded', 0, true];
       return [`Press <b>${KEY}</b> to upgrade ${W[g.k].name}`, 5000]; },
     use(){ if(UPG.broken){ if(UPARTS.have < UPARTS.list.length) return; UPG.broken = false; UPARTS.built = true; UPG.sign.visible = true; SND.buy(); hudParts(); ann('UPGRADE MACHINE REPAIRED', '#b04dff'); return; }
       if(!power) return;
       if(UPG.state === 'ready'){ const g = UPG.gun; UPG.gun = null; UPG.state = 'idle'; while(UPG.disp.children.length) UPG.disp.remove(UPG.disp.children[0]); giveGun(g); SND.buy(); return; }
-      if(UPG.state !== 'idle') return; const g = P.guns[P.gi]; if(!g || g.up) return; if(!spend(5000)) return;
+      if(UPG.state !== 'idle') return; const g = P.guns[P.gi]; if(!g || g.up || g.k === 'deathm') return; if(!spend(5000)) return;
       P.guns.splice(P.gi, 1); P.gi = 0; setVM(); hudGun(); UPG.gun = newGun(g.k, true); UPG.state = 'work'; UPG.t = 0; SND.upgrade();
       const m = buildGun(W[g.k].model, false, false); m.rotation.y = Math.PI / 2; if(m.userData.real){ m.scale.setScalar(1.05); m.children[0].position.z = 0; } UPG.disp.add(m); } });
 }
@@ -1884,7 +1885,7 @@ const P = { pos: wpos(7, 16), yaw: Math.PI, pitch: 0, hp: 100, hurtT: -9, points
 const maxHp = () => P.perks.includes('tough') ? 250 : 100;
 const STATS = { kills: 0, heads: 0, earned: 0, shots: 0, hits: 0, start: 0 };
 function spend(c){ if(P.points < c){ SND.deny(); const e = $('#pts'); e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); return false; } P.points -= c; hudPts(); return true; }
-let x2T = 0, instaT = 0;
+let x2T = 0, instaT = 0, fsT = 0; const boxCost = () => fsT > 0 ? 10 : 950;
 function addPoints(n){ if(x2T > 0) n *= 2; P.points += n; STATS.earned += n; hudPts(); const e = document.createElement('div'); e.className = 'pp'; e.textContent = '+' + n; e.style.setProperty('--dx', rand(-60, -10) + 'px'); $('#ptsPop').appendChild(e); setTimeout(() => e.remove(), 1000); }
 function giveGun(g){
   const has = P.guns.findIndex(x => x.k === g.k);
@@ -1977,8 +1978,57 @@ function spawnZombie(){
   const z = { m, type, hp: RS.zhp, maxHp: RS.zhp, tilt: rand(-.25, .25), speed: [rand(.85, 1.15), rand(2.2, 2.6), rand(3.3, 3.8)][type], state: 'out', win: w, t: 0, atkT: 0, atkCD: 0, phase: Math.random() * 6, dead: false, groanT: rand(1, 4), wait: rand(-.6, .6) };
   if(r >= 8 && (m.prisoner || (m.A && m.A.crawl && m.beast)) && !type && Math.random() < .07){ z.crawl = 2; z.speed = rand(1.7, 2); }
   if(boss){ z.boss = true; const hw = boss === 'hollow', br = boss === 'brute'; z.hp = RS.zhp * (hw ? 4 : br ? 9 : 6); z.speed = hw ? rand(3.8, 4.2) : br ? 2.7 : rand(3, 3.3); ann(BOSSNAME[boss][0], BOSSNAME[boss][1]); sfx('st_special', .5); }
+  if(!boss && !z.crawl && (!NET.on || NET.host)) zSpecial(z, r);
   Z.push(z); RS.toSpawn--;
 }
+/* ---------- special zombies: bloaters blow up when they die, screamers call the horde, armored ones wear a helmet and vest ---------- */
+const SPM = { pus: new THREE.MeshStandardMaterial({ color: 0x5aa020, emissive: 0x58ff20, emissiveIntensity: .9, roughness: .4 }),
+  steel: new THREE.MeshStandardMaterial({ color: 0x4a4e52, metalness: .85, roughness: .45 }), steel2: new THREE.MeshStandardMaterial({ color: 0x2e3236, metalness: .8, roughness: .55 }) };
+function zSpecial(z, r){
+  const q = Math.random(), root = z.m.root;
+  let sp = null; if(r >= 10 && q < .09) sp = 'armor'; else if(r >= 7 && q < .14) sp = 'scream'; else if(r >= 5 && q < .21) sp = 'bomb';
+  if(zSpecial.force){ sp = zSpecial.force; zSpecial.force = null; }
+  if(!sp) return; z.sp = sp;
+  if(sp === 'bomb'){
+    z.spG = []; for(const [x, y, zz, sc] of [[.14, 1.15, .14, .09], [-.12, 1.3, .1, .07], [.02, 1.0, .18, .08], [-.16, 1.05, -.06, .06], [.1, 1.4, -.1, .06]]){ const o = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), SPM.pus); o.scale.setScalar(sc); o.userData.s = sc; o.position.set(x, y, zz); root.add(o); z.spG.push(o); }
+    z.spGlow = glowSprite(0x60ff30, 1.6, .35); z.spGlow.position.y = 1.15; root.add(z.spGlow); z.speed *= .9; z.hp = z.maxHp = z.hp * .8;
+  } else if(sp === 'scream'){
+    z.spGlow = glowSprite(0xff2a2a, 1.1, .3); z.spGlow.position.y = 1.55; root.add(z.spGlow); z.scrCD = rand(.5, 2);
+  } else {
+    const hel = new THREE.Group(); const dome = new THREE.Mesh(new THREE.SphereGeometry(.15, 14, 8, 0, Math.PI * 2, 0, Math.PI * .55), SPM.steel); dome.scale.set(1.05, .95, 1.12); hel.add(dome);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, .02, 16), SPM.steel2); brim.position.y = .005; hel.add(brim); root.add(hel); z.helm = hel;
+    const vest = new THREE.Group(); vest.add(new THREE.Mesh(new THREE.BoxGeometry(.44, .46, .3), SPM.steel2));
+    for(const y of [-.12, .08]){ const b = new THREE.Mesh(new THREE.BoxGeometry(.46, .05, .32), SPM.steel); b.position.y = y; vest.add(b); }
+    vest.position.y = 1.18; root.add(vest); z.vest = vest;
+    z.armH = RS.zhp * .8 + 120; z.armB = RS.zhp * 1.3 + 180; z.speed *= .88;
+  }
+}
+function armorHit(z, dmg, head, kind, at){
+  // returns the damage that gets through the armor
+  if(z.sp !== 'armor' || instaT > 0) return dmg;
+  const spark = () => { if(at) for(let i = 0; i < 6; i++) fx(at, { add: true, color: 0xffe08a, v: new THREE.Vector3(rand(-2.5, 2.5), rand(.5, 3), rand(-2.5, 2.5)), g: 9, life: rand(.15, .3), size: .05, size1: .01 }); };
+  if(head && z.armH > 0){ z.armH -= dmg; spark(); if(z.armH <= 0 && z.helm){ popArmor(z, z.helm); z.helm = null; addPoints(50); msg('Helmet knocked off!'); } return dmg * .12; }
+  if(!head && z.armB > 0 && kind !== 'melee'){ z.armB -= dmg; spark(); if(z.armB <= 0 && z.vest){ popArmor(z, z.vest); z.vest = null; addPoints(50); } return dmg * (kind === 'boom' ? .6 : .3); }
+  return dmg;
+}
+function popArmor(z, o){ // the piece flies off and falls to the floor
+  const par = z.m.root.parent || scene, w = new THREE.Vector3(); o.getWorldPosition(w); par.worldToLocal(w); o.removeFromParent(); o.position.copy(w); par.add(o);
+  const v = new THREE.Vector3(rand(-1.5, 1.5), rand(2.5, 4), rand(-1.5, 1.5)); let t = 0;
+  const tick = () => { t += .016; v.y -= 9.8 * .016; o.position.addScaledVector(v, .016); o.rotation.x += .2 * (v.y ? 1 : 0); o.rotation.z += .13 * (v.y ? 1 : 0); if(o.position.y <= .08){ o.position.y = .08; v.set(0, 0, 0); } if(t < 6) requestAnimationFrame(tick); else o.removeFromParent(); }; tick();
+}
+const _hw = new THREE.Vector3();
+function updSpecial(z, dt){
+  const m = z.m;
+  if(z.helm && m.head){ m.head.getWorldPosition(_hw); m.root.worldToLocal(_hw); z.helm.position.set(_hw.x, _hw.y + .06, _hw.z); }
+  if(z.sp === 'bomb'){ const k = 1 + Math.sin(z.phase + performance.now() * .006) * .15; for(const o of z.spG) o.scale.setScalar(o.userData.s * k); z.spGlow.material.opacity = .25 + (k - .85) * .6; }
+  if(z.sp === 'scream' && z.state === 'in' && z.pl){
+    z.scrCD -= dt; const dP = Math.hypot(z.pl.pos.x - m.root.position.x, z.pl.pos.z - m.root.position.z);
+    if(z.scrCD <= 0 && dP < 14){ z.scrCD = rand(14, 20); z.screamT = 1.8; sfx('zatk', 1, m.root.position, .62); setTimeout(() => sfx('zgroan', .9, m.root.position, .7), 250);
+      let n = 0; for(const q of Z){ if(q.dead || q === z || q.dog) continue; if(Math.hypot(q.m.root.position.x - m.root.position.x, q.m.root.position.z - m.root.position.z) < 16){ if(!q.raged){ q.raged = true; q.speed = Math.max(q.speed * 1.45, 2.3); } n++; } }
+      P.shake = Math.max(P.shake, .25); if(dP < 9) msg(n ? 'A screamer woke up the horde!' : 'A screamer is calling for help!'); }
+  }
+}
+
 /* ---------- hellhound rounds: every few rounds the zombies stop and fire dogs come; kill them all for a Max Ammo ---------- */
 const DOGM = { body: mat({ color: 0x1a1512, roughness: .85, emissive: 0x2a0802, emissiveIntensity: .35 }), ember: new THREE.MeshBasicMaterial({ color: 0xff5a10 }), eye: new THREE.MeshBasicMaterial({ color: 0xffd040 }) };
 function dogMesh(){
@@ -2275,6 +2325,7 @@ function updZombies(dt){
     }
     if(z.rad > 0){ z.rad -= dt; z.radT = (z.radT || 0) + dt; if(z.radT > .4){ z.radT = 0; const hp0 = z.m.root.position.clone().setY(1.1); fx(hp0, { add: true, color: 0x6aff4a, v: new THREE.Vector3(rand(-.4,.4), rand(.4,1.2), rand(-.4,.4)), life: .5, size: .22, size1: .03 }); if(hurtZombie(z, z.radDps * .4, false, 'rad')) { radSpread(z); continue; } } }
     if(z.frozen > 0){ z.frozen -= dt; if(z.iceS){ z.iceS.material.opacity = Math.min(.8, z.frozen); } if(z.frozen <= 0 && z.iceS){ z.m.root.remove(z.iceS); z.iceS = null; } else { continue; } }
+    if(z.sp) updSpecial(z, dt);
     z.groanT -= dt; if(z.groanT <= 0){ if(z.dog){ dogGrowl(z); z.groanT = rand(1, 2.5); } else { groan(z); z.groanT = rand(2.5, 6); } }
     let moving = true;
     if(z.state === 'out'){
@@ -2324,6 +2375,7 @@ function hurtZombie(z, dmg, head, kind, at, from){
     netSend({ t: 'hit', id: z.id, d: Math.min(dmg, 1e7), h: head ? 1 : 0, k: kind, b: FIRE_BLAST ? 1 : 0, ax: at ? +at.x.toFixed(2) : null, ay: at ? +at.y.toFixed(2) : null, az: at ? +at.z.toFixed(2) : null }); STATS.hits++;
     if(kind !== 'boom') addPoints(10); hitmark(false); SND.hit(); return false; }
   if(z.frozen > 0 && kind !== 'frost') dmg *= 3;
+  dmg = armorHit(z, dmg, head, kind, at);
   z.hp -= dmg; STATS.hits++;
   { // limbs: arms come off from enough gunfire, legs only from blasts (explosions, shotguns)
     const blast = kind === 'boom' || kind === 'nuke' || (from ? !!hurtZombie.blast : FIRE_BLAST); hurtZombie.blast = false;
@@ -2346,6 +2398,8 @@ function killZombie(z, head, kind, by){
   if(Math.random() < .35) sfx('gorex', .35, z.m.root.position);
   z.dead = true; z.t = 0; if(!by) STATS.kills++; if(head){ if(!by) STATS.heads++; const hp = new THREE.Vector3(); headL(z, hp); z.headless = true; if(z.m.headBone) z.m.headBone.scale.setScalar(.001); else z.m.head.visible = false; bloodBurst(hp, 16, true); }
   if(z.win && z.win.tearer === z) z.win.tearer = null;
+  if(z.sp === 'bomb' && !z.popped){ z.popped = true; for(const o of z.spG) o.visible = false; z.spGlow.visible = false; // bloater: bursts a moment after it dies
+    setTimeout(() => { const wp = new THREE.Vector3(); z.m.root.getWorldPosition(wp); wp.y += 1; explode(wp, 4.5, 500 + RS.round * 80, 'boom', 45, 0x80ff40); for(let i = 0; i < 10; i++) fx(wp, { color: 0x4a8a10, v: new THREE.Vector3(rand(-4, 4), rand(1, 5), rand(-4, 4)), g: 9, life: rand(.5, .9), size: .1, size1: .03 }); }, 140); }
   questKill(z);
   floorBlood(z.m.root.position, 1.2);
   if(!by){ addPoints(kind === 'knife' ? 130 : kind === 'boom' || kind === 'trap' ? 50 : head ? 100 : 60); if(z.boss) addPoints(1000); }
@@ -2526,6 +2580,8 @@ const PU_DEF = {
   x2: { label: 'DOUBLE POINTS', glyph: 'x2', font: '700 80px Oswald' },
   nuke: { label: 'KABOOM', glyph: '☢', font: '96px serif' },
   carp: { label: 'CARPENTER', glyph: '🔨', font: '80px serif' },
+  dm: { label: 'DEATH MACHINE', glyph: 'DM', font: '700 72px Oswald' },
+  fs: { label: 'FIRE SALE', glyph: '$', font: '700 100px Oswald' },
 };
 const PU_TEX = {}; for(const k in PU_DEF) PU_TEX[k] = textTex([{ t: PU_DEF[k].glyph, font: PU_DEF[k].font, color: '#eaffd8', glow: '#40ff40', y: 66 }], 128, 128);
 const PUS = [];
@@ -2544,13 +2600,17 @@ function updPU(dt){
     if(Math.hypot(P.pos.x - p.g.position.x, P.pos.z - p.g.position.z) < 1.2 && !P.down){ if(NET.on) netSend({ t: 'pug', id: p.id, k: p.k }); applyPU(p.k); p.g.removeFromParent(); PUS.splice(i, 1); continue; }
     if(p.t > 30){ p.g.removeFromParent(); PUS.splice(i, 1); }
   }
-  if(x2T > 0) x2T -= dt; if(instaT > 0) instaT -= dt;
+  if(x2T > 0) x2T -= dt; if(instaT > 0) instaT -= dt; if(fsT > 0) fsT -= dt;
+  if(P.dmT > 0){ P.dmT -= dt; if(P.dmT <= 0) dropDM(); }
 }
+function dropDM(){ P.dmT = 0; const i = P.guns.findIndex(g => g.k === 'deathm'); if(i < 0) return; P.guns.splice(i, 1); if(!P.guns.length) P.guns.push(newGun('pistol')); if(i < P.gi) P.gi--; P.gi = clamp(P.gi, 0, P.guns.length - 1); P.reloadT = 0; P.swapT = .45; setVM(); hudGun(); }
 function applyPU(k){
   SND.powerGet(); ann(PU_DEF[k].label);
   if(k === 'ammo'){ for(const g of P.guns){ g.res = gs(g).res; } P.nades = 4; hudGun(); }
   if(k === 'insta') instaT = 30; if(k === 'x2') x2T = 30;
   if(k === 'nuke'){ flashScreen(.9); setTimeout(() => { for(const z of Z) if(!z.dead){ z.dead = true; z.t = 0; STATS.kills++; floorBlood(z.m.root.position); if(z.win && z.win.tearer === z) z.win.tearer = null; } }, 300); addPoints(400); }
+  if(k === 'fs') fsT = 30;
+  if(k === 'dm'){ const i = P.guns.findIndex(g => g.k === 'deathm'); if(i >= 0) P.guns.splice(i, 1); P.guns.push(newGun('deathm')); P.gi = P.guns.length - 1; P.dmT = 30; P.reloadT = 0; P.swapT = .3; setVM(); hudGun(); }
   if(k === 'carp'){ for(const w of WINS){ w.hp = 5; w.tearer = null; for(let i = 0; i < 5; i++) setBoard(w, i, true); } for(const z of Z) if(z.state === 'tear') z.t = 0; addPoints(200); SND.boardFix(); }
 }
 
@@ -2648,7 +2708,7 @@ function startGame(){
   const asApp = matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   if(isTouch && !asApp){ document.documentElement.requestFullscreen?.().catch(() => {}); screen.orientation?.lock?.('landscape').catch(() => {}); }
   else if(!isTouch) lockPtr();
-  P.guns = [newGun('pistol')]; P.gi = 0; setVM(); hudGun(); hudPts(); hudPerks();
+  P.guns = [newGun('pistol')]; P.gi = 0; P.dmT = 0; fsT = 0; setVM(); hudGun(); hudPts(); hudPerks();
   const SP = MAPD.spawn || { x: 1, z: 1 }; P.pos.copy(wpos(SP.x, SP.z)); P.yaw = SP.yaw != null ? SP.yaw : Math.PI;
   if(!POWER && !power){ power = true; setBulbColors(); perkSigns(); hemi.intensity = .9; } P.pitch = 0; P.hp = 100;
   G_STATE = 'play'; STATS.start = Date.now(); RS.breakT = 2.5; RS.round = 0; drawRound(0, false); $('#round').innerHTML = '';
@@ -2815,12 +2875,15 @@ function update(dt){
   // doors sliding away
   for(const k in DOORS){ const D = DOORS[k]; if(D.open && D.mesh){ D.anim += dt; D.mesh.position.y = D.anim * D.anim * 3; if(D.anim > 1.6){ D.mesh.removeFromParent(); D.mesh = null; } } }
   // flicker
-  for(const b of BULBS){ b.flick += dt; let k = bulbBase(b); if(!power && b.room === 0 && Math.sin(b.flick * 13) * Math.sin(b.flick * 3.7) > .82) k *= .15; if(!power && b.room !== 0) k *= .6 + Math.sin(b.flick * 2) * .4; setBulb(b, k); }
+  for(const b of BULBS){ b.flick += dt; let k = bulbBase(b);
+    if(!power){ if(b.room === 0 && Math.sin(b.flick * 13) * Math.sin(b.flick * 3.7) > .82) k *= .15; if(b.room !== 0) k *= .6 + Math.sin(b.flick * 2) * .4;
+      if(b.out > 0){ b.out -= dt; k *= Math.random() < .35 ? .6 : .03; } else if(Math.random() < dt * .06) b.out = rand(.08, .7); } // no power yet: bulbs stutter and cut out now and then
+    setBulb(b, k); }
   // HUD timers
   if(annT > 0){ annT -= dt; if(annT <= 0) $('#ann').style.opacity = 0; }
   if(msgT > 0){ msgT -= dt; if(msgT <= 0) $('#msg').style.opacity = 0; }
   if(hitT > 0){ hitT -= dt; if(hitT <= 0) $('#hitm').style.opacity = 0; }
-  let pus = ''; if(instaT > 0) pus += `<i class="${instaT < 5 ? 'blink' : ''}">☠ ${Math.ceil(instaT)}</i>`; if(x2T > 0) pus += `<i class="${x2T < 5 ? 'blink' : ''}">x2 ${Math.ceil(x2T)}</i>`;
+  let pus = ''; if(instaT > 0) pus += `<i class="${instaT < 5 ? 'blink' : ''}">☠ ${Math.ceil(instaT)}</i>`; if(x2T > 0) pus += `<i class="${x2T < 5 ? 'blink' : ''}">x2 ${Math.ceil(x2T)}</i>`; if(fsT > 0) pus += `<i class="${fsT < 5 ? 'blink' : ''}">$ ${Math.ceil(fsT)}</i>`; if(P.dmT > 0) pus += `<i class="${P.dmT < 5 ? 'blink' : ''}">DM ${Math.ceil(P.dmT)}</i>`;
   if(hudCache.pus !== pus){ $('#pus').innerHTML = pus; hudCache.pus = pus; }
   let low = ''; if(g){ const st = gs(g); if(g.mag === 0 && g.res === 0) low = 'NO AMMO'; else if(g.mag <= Math.ceil(st.mag * .25) && P.reloadT <= 0) low = g.res > 0 ? (isTouch ? 'RELOAD ⟳' : 'Press R to reload') : 'LOW AMMO'; }
   if(hudCache.low !== low){ $('#low').textContent = low; hudCache.low = low; }
@@ -3442,7 +3505,7 @@ addEventListener('resize', checkRotate); setInterval(checkRotate, 1000);
 loadLB('#lb');
 $('#load').classList.add('hidden');
 requestAnimationFrame(frame);
-window.__iz = { powerOn, PERKS, explode, fireGun, STAIRS, STAIR_HOLES, PROPS, MAPDX: () => MAPD, zombieMesh, cutLimb, limbBones, SPARTS, TRAPS, LABEGG, NET, makeAvatar, ARMS, MELEE, setMeleeVM, beastZombie, spawnGib, GIBS, ZIPS, PORTALS, crossRay, hitscan, get lastRaySegs(){ return lastRaySegs; }, get power(){ return power; }, hurtZombie, floorBlood, wallBlood, BANDS, STAIRS, groundY, MAPD: () => MAPD, camL, DOGR, skullHit, questKill, PARTS: () => PARTS, UPARTS: () => UPARTS, EGG: () => EGG, INTER, ARMS, vmRoot, vmScene, vmCam, giveGun, newGun, ASSETS, P, Z, RS, W, BOX, UPG, DOORS, BULBS, scene, renderer, THREE, PERF, get composer(){ return composer; }, startRound, openDoor, spawnZombie, applyPU, get state(){ return G_STATE; },
+window.__iz = { powerOn, zSpecial, applyPU, spawnPU, Z, RS, P, PERKS, explode, fireGun, STAIRS, STAIR_HOLES, PROPS, MAPDX: () => MAPD, zombieMesh, cutLimb, limbBones, SPARTS, TRAPS, LABEGG, NET, makeAvatar, ARMS, MELEE, setMeleeVM, beastZombie, spawnGib, GIBS, ZIPS, PORTALS, crossRay, hitscan, get lastRaySegs(){ return lastRaySegs; }, get power(){ return power; }, hurtZombie, floorBlood, wallBlood, BANDS, STAIRS, groundY, MAPD: () => MAPD, camL, DOGR, skullHit, questKill, PARTS: () => PARTS, UPARTS: () => UPARTS, EGG: () => EGG, INTER, ARMS, vmRoot, vmScene, vmCam, giveGun, newGun, ASSETS, P, Z, RS, W, BOX, UPG, DOORS, BULBS, scene, renderer, THREE, PERF, get composer(){ return composer; }, startRound, openDoor, spawnZombie, applyPU, get state(){ return G_STATE; },
   tick(sec, fn){ const n = Math.round(sec * 30); for(let i = 0; i < n; i++){ if(fn) fn(i); now += 1/30; update(1/30); } draw(1/30); return { round: RS.round, alive: Z.filter(z => !z.dead).length, hp: P.hp, pts: P.points }; } };
 </script>
 <script>try{ if(matchMedia('(pointer: coarse)').matches && !matchMedia('(display-mode: fullscreen)').matches && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone) document.getElementById('appTip').style.display = 'block'; }catch(e){}</script>
