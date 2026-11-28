@@ -275,7 +275,7 @@ async function rpc(fn, args){
 }
 const KEY = isTouch ? 'USE' : 'F';
 /* ---------- 3D models (loaded at start; the game falls back to the built-in shapes if any fail) ---------- */
-const GUNMETA = {"pistol":{"len":0.215,"h":0.136,"my":0.046},"revolver":{"len":0.27,"h":0.161,"my":0.059},"shotgun":{"len":0.62,"h":0.225,"my":0.071},"smg":{"len":0.62,"h":0.226,"my":0.049},"ar":{"len":0.86,"h":0.308,"my":0.055},"rifle":{"len":0.92,"h":0.243,"my":0.057},"lmg":{"len":0.98,"h":0.323,"my":0.043},"sniper":{"len":1.2,"h":0.223,"my":0.035},"plasma":{"len":0.24,"h":0.137,"my":0.041}};
+const GUNMETA = {"pistol":{"len":0.215,"h":0.136,"my":0.046},"revolver":{"len":0.27,"h":0.161,"my":0.059},"shotgun":{"len":0.62,"h":0.225,"my":0.071},"smg":{"len":0.62,"h":0.226,"my":0.049},"ar":{"len":0.86,"h":0.308,"my":0.055},"rifle":{"len":0.92,"h":0.243,"my":0.057},"lmg":{"len":0.98,"h":0.323,"my":0.043},"sniper":{"len":1.2,"h":0.223,"my":0.035},"plasma":{"len":0.24,"h":0.137,"my":0.041},"ak47":{"len":0.88,"h":0.259,"my":0.083},"asval":{"len":0.88,"h":0.303,"my":0.139},"deagle":{"len":0.271,"h":0.178,"my":0.063},"famas":{"len":0.76,"h":0.279,"my":0.045},"flare":{"len":0.25,"h":0.161,"my":0.03},"glock":{"len":0.19,"h":0.131,"my":0.051},"grease":{"len":0.76,"h":0.405,"my":0.137},"mac10":{"len":0.3,"h":0.144,"my":0.041},"suomi":{"len":0.87,"h":0.199,"my":0.074}};
 const ASSETS = { guns: {}, zombie: null, grenade: null, barrel: null, arms: null, ready: false };
 async function loadAssets(onProg){
   const L = new GLTFLoader(); const load = u => new Promise((res, rej) => L.load(u, res, undefined, rej));
@@ -1313,6 +1313,15 @@ const W = {
   frost:   { name: 'Frost Howl', up: 'Blizzard Howl', model: 'revolver', dmg: 550, head: 1, rpm: 110, auto: false, mag: 8, res: 64, reload: 2.4, spread: .01, ads: .004, kick: .06, proj: 1, splash: 4, egg: 1, fx: 'frost', pcol: 0x9ae6ff, pcolUp: 0xd0f4ff, tint: 0x7fd8ff },
   rad:     { name: 'Rad Gun', up: 'Gamma Burst', model: 'plasma', dmg: 260, head: 1.5, rpm: 260, auto: false, mag: 24, res: 192, reload: 2.2, spread: .006, ads: .002, kick: .035, pierce: 12, egg: 1, fx: 'rad', tint: 0x5aff5a },
   storm:   { name: 'Storm Caller', up: 'Thunder King', model: 'smg', dmg: 700, head: 1, rpm: 140, auto: false, mag: 12, res: 96, reload: 2.3, spread: .01, ads: .004, kick: .05, egg: 1, fx: 'storm', tint: 0xc07a38 },
+  ak47:    { name: 'Kalash-47', up: 'Red Tsar', model: 'ak47', snd: 'ar', dmg: 92, head: 2.5, rpm: 600, auto: true, mag: 30, res: 240, reload: 2.4, spread: .027, ads: .007, kick: .025, box: 1 },
+  famas:   { name: 'Clairon', up: 'Bugle Call', model: 'famas', snd: 'ar', dmg: 74, head: 2.5, rpm: 900, auto: true, mag: 25, res: 225, reload: 2.2, spread: .022, ads: .005, kick: .017, box: 1 },
+  asval:   { name: 'Silent Val', up: 'Whisper Death', model: 'asval', snd: 'smg', dmg: 86, head: 2.8, rpm: 850, auto: true, mag: 20, res: 200, reload: 2.1, spread: .02, ads: .005, kick: .014, box: 1 },
+  grease:  { name: 'Grease Gun', up: 'Lard Launcher', model: 'grease', snd: 'smg', dmg: 72, head: 2, rpm: 450, auto: true, mag: 30, res: 240, reload: 2.1, spread: .03, ads: .012, kick: .015, box: 1 },
+  suomi:   { name: 'Suomi Drum', up: 'Winter War', model: 'suomi', snd: 'smg', dmg: 52, head: 2, rpm: 900, auto: true, mag: 71, res: 284, reload: 3.2, spread: .034, ads: .014, kick: .013, box: 1 },
+  mac10:   { name: 'Mac-10', up: 'Hornet Nest', model: 'mac10', snd: 'smg', dmg: 44, head: 2, rpm: 1100, auto: true, mag: 32, res: 256, reload: 1.8, spread: .04, ads: .02, kick: .014, box: 1 },
+  glock:   { name: 'G18 Auto', up: 'Glockenspiel', model: 'glock', snd: 'pistol', dmg: 50, head: 2.5, rpm: 1100, auto: true, mag: 19, res: 190, reload: 1.4, spread: .03, ads: .012, kick: .014, box: 1 },
+  deagle:  { name: 'Sand Viper .50', up: 'Sidewinder', model: 'deagle', snd: 'revolver', dmg: 260, head: 3.5, rpm: 150, auto: false, mag: 7, res: 63, reload: 2.0, spread: .018, ads: .003, kick: .085, pierce: 2, box: 1 },
+  flare:   { name: 'Flare Gun', up: 'Hellfire Flare', model: 'flare', snd: 'shotgun', dmg: 900, head: 1, rpm: 70, auto: false, mag: 1, res: 24, reload: 1.5, spread: .01, ads: .004, kick: .06, proj: 1, splash: 2.6, pcol: 0xff5a20, pcolUp: 0xff2a80, box: .6 },
   plasma:  { name: 'Plasma Pistol', up: 'Nova Cannon', model: 'plasma', dmg: 1100, head: 1, rpm: 220, auto: false, mag: 20, res: 160, reload: 2.4, spread: .01, ads: .004, kick: .04, proj: 1, splash: 2.3, box: .45 },
 };
 const WALL = { rifle: 500, smg: 1000, ar: 1400, shotgun: 1500, revolver: 1200, lmg: 2500, sniper: 2000 };
@@ -1756,14 +1765,43 @@ function updZip(dt){
 // mystery box
 const BOXLOCS = (MAPD.box || []).map(b => ({ x: b.x, z: b.z, face: b.face || openSide(b.x, b.z) }));
 const BOX = { loc: 0, uses: 0, state: 'idle', t: 0, offer: null, disp: null, swapT: 0 };
-{
+{ // the mystery box: a big iron-banded chest with gold trim, glowing question marks and a light inside when it opens
   const g = new THREE.Group(); level.add(g); BOX.g = g;
-  const boxM = mat({ map: TEX.wood, color: 0x8a6a40, roughness: .8, metalness: 0 });
-  const base = new THREE.Mesh(new THREE.BoxGeometry(1.4, .55, .7), boxM); base.position.y = .3; g.add(base);
-  const lid = new THREE.Group(); lid.position.set(0, .58, -.35); g.add(lid); const lm = new THREE.Mesh(new THREE.BoxGeometry(1.4, .12, .7), boxM); lm.position.set(0, .06, .35); lid.add(lm); BOX.lid = lid;
-  const q = new THREE.Mesh(new THREE.PlaneGeometry(.5, .5), new THREE.MeshBasicMaterial({ map: textTex([{ t: '?', font: 'bold 110px Creepster, serif', color: '#ffe680', glow: '#ffcc00', y: 70 }], 128, 128), transparent: true })); q.position.set(0, .32, .36); g.add(q);
-  for(const s of [-1, 1]){ const t = new THREE.Mesh(new THREE.BoxGeometry(.06, .58, .74), mat({ color: 0x8a7a50, roughness: .4, metalness: .8 })); t.position.set(s * .55, .3, 0); g.add(t); }
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.5, .7, 26, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x6fa8ff, transparent: true, opacity: .1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 13; g.add(beam); BOX.beam = beam;
+  const W0 = 1.8, D0 = .8, H0 = .62, LH = .16;
+  const wood = mat({ map: TEX.wood, color: 0x6a4428, roughness: .75, metalness: 0 });
+  const woodIn = mat({ map: TEX.wood, color: 0x2a1a10, roughness: .9, metalness: 0 });
+  const iron = mat({ color: 0x2b2d31, roughness: .55, metalness: .85 });
+  const gold = mat({ color: 0xc9a24a, roughness: .3, metalness: 1, emissive: 0x3a2a08, emissiveIntensity: .25 });
+  const B = (w, h, d, m, x, y, z, par = g) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; par.add(o); return o; };
+  // body: four walls + floor so the inside shows when the lid opens
+  const t = .06, y0 = .08;
+  B(W0, t, D0, woodIn, 0, y0 + t / 2, 0);
+  B(W0, H0, t, wood, 0, y0 + H0 / 2, D0 / 2 - t / 2); B(W0, H0, t, wood, 0, y0 + H0 / 2, -D0 / 2 + t / 2);
+  B(t, H0, D0, wood, W0 / 2 - t / 2, y0 + H0 / 2, 0); B(t, H0, D0, wood, -W0 / 2 + t / 2, y0 + H0 / 2, 0);
+  // feet, iron corner posts, two iron bands, gold rim
+  for(const sx of [-1, 1]) for(const sz of [-1, 1]){ B(.14, y0, .14, iron, sx * (W0 / 2 - .08), y0 / 2, sz * (D0 / 2 - .08)); B(.08, H0 + .02, .08, iron, sx * (W0 / 2 - .02), y0 + H0 / 2, sz * (D0 / 2 - .02)); }
+  for(const bx2 of [-.48, .48]){ B(.07, H0 + .01, D0 + .02, iron, bx2, y0 + H0 / 2, 0); }
+  B(W0 + .03, .035, .035, gold, 0, y0 + H0, D0 / 2); B(W0 + .03, .035, .035, gold, 0, y0 + H0, -D0 / 2);
+  B(.035, .035, D0 + .03, gold, W0 / 2, y0 + H0, 0); B(.035, .035, D0 + .03, gold, -W0 / 2, y0 + H0, 0);
+  // glowing "?" emblems on the front, back and ends
+  const qTex = textTex([{ t: '?', font: 'bold 150px Creepster, serif', color: '#ffe9a0', glow: '#ffbb00', y: 100 }], 160, 160);
+  const qM = new THREE.MeshBasicMaterial({ map: qTex, transparent: true, depthWrite: false }); BOX.qM = qM;
+  const plate = (x, z, ry, sz) => { const pl = B(sz + .06, sz + .06, .02, gold, x, y0 + H0 / 2, z); pl.rotation.y = ry; const back = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), new THREE.MeshBasicMaterial({ color: 0x120a04 })); back.position.set(x + Math.sin(ry) * .012, y0 + H0 / 2, z + Math.cos(ry) * .012); back.rotation.y = ry; g.add(back);
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), qM); q.position.set(x + Math.sin(ry) * .016, y0 + H0 / 2, z + Math.cos(ry) * .016); q.rotation.y = ry; g.add(q); };
+  plate(0, D0 / 2 + .01, 0, .42); plate(0, -D0 / 2 - .01, Math.PI, .42); plate(W0 / 2 + .01, 0, Math.PI / 2, .34); plate(-W0 / 2 - .01, 0, -Math.PI / 2, .34);
+  // lock hasp
+  B(.12, .16, .03, gold, 0, y0 + H0 - .06, D0 / 2 + .025);
+  // lid: hinged at the back
+  const lid = new THREE.Group(); lid.position.set(0, y0 + H0, -D0 / 2); g.add(lid); BOX.lid = lid;
+  B(W0 + .04, LH, D0 + .04, wood, 0, LH / 2, D0 / 2, lid);
+  for(const bx2 of [-.48, .48]) B(.075, LH + .012, D0 + .05, iron, bx2, LH / 2, D0 / 2, lid);
+  B(W0 + .06, .03, .03, gold, 0, .015, D0 + .03, lid); B(W0 + .06, .03, .03, gold, 0, LH, D0 + .03, lid);
+  const topQ = new THREE.Mesh(new THREE.PlaneGeometry(.46, .46), qM); topQ.rotation.x = -Math.PI / 2; topQ.position.set(0, LH + .008, D0 / 2); lid.add(topQ);
+  // inside glow + light when open
+  const glowM = new THREE.MeshBasicMaterial({ color: 0x7ab8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const inner = new THREE.Mesh(new THREE.PlaneGeometry(W0 - .14, D0 - .14), glowM); inner.rotation.x = -Math.PI / 2; inner.position.y = y0 + t + .01; g.add(inner); BOX.innerM = glowM;
+  BOX.light = HQ ? new THREE.PointLight(0x8ac0ff, 0, 5, 1.6) : null; if(BOX.light){ BOX.light.position.set(0, 1.1, 0); g.add(BOX.light); }
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.6, .85, 26, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x6fa8ff, transparent: true, opacity: .1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 13; g.add(beam); BOX.beam = beam;
   BOX.disp = new THREE.Group(); BOX.disp.position.set(0, .7, 0); g.add(BOX.disp);
 }
 function placeBox(i){
@@ -1784,13 +1822,16 @@ BOX.inter = { pos: new THREE.Vector3(), r: 2.3, prompt(){
 INTER.push(BOX.inter); placeBox(Math.floor(Math.random() * Math.max(1, BOXLOCS.length)));
 function clearDisp(){ while(BOX.disp.children.length){ const c = BOX.disp.children[0]; BOX.disp.remove(c); disposeTree(c); c.traverse(o => { if(o.material && o.material !== VM.green && o.material !== VM.red) o.material.dispose?.(); }); } }
 function showDisp(k){ clearDisp(); if(k === 'bear'){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTex([{ t: '🧸', font: '90px serif', y: 64 }], 128, 128), transparent: true })); s.scale.setScalar(.6); BOX.disp.add(s); return; }
-  const m = buildGun(W[k].model, false, false); m.rotation.y = Math.PI / 2; m.scale.setScalar(m.userData.real ? .75 / m.userData.len : 1.6); if(m.userData.real) m.children[0].position.z = 0; m.traverse(o => { if(o.material) o.material = o.material.clone(); if(o.material && o.material.emissive){ o.material.emissive.set(0x3a2a10); o.material.emissiveIntensity = .5; } }); BOX.disp.add(m); }
+  const m = buildGun(W[k].model, false, false); m.rotation.y = Math.PI / 2; m.scale.setScalar(m.userData.real ? 1.15 : 1.6); /* real-world size */ if(m.userData.real) m.children[0].position.z = 0; m.traverse(o => { if(o.material) o.material = o.material.clone(); if(o.material && o.material.emissive){ o.material.emissive.set(0x3a2a10); o.material.emissiveIntensity = .5; } }); BOX.disp.add(m); }
 function boxPool(){ const own = P.guns.map(g => g.k); const pool = []; for(const k in W){ if(own.includes(k) || k === 'pistol') continue; if(W[k].egg) continue; const w = W[k].rare || (k === 'plasma' ? .45 : (W[k].box ? 1 : .8)); pool.push([k, w]); } return pool; }
 function boxRoll(){ const pool = boxPool(); let s = pool.reduce((a, b) => a + b[1], 0) * Math.random(); for(const [k, w] of pool){ s -= w; if(s <= 0) return k; } return pool[0][0]; }
 function updBox(dt){
   BOX.t += dt; const lidOpen = BOX.state === 'spin' || BOX.state === 'offer' || BOX.state === 'bear';
   BOX.lid.rotation.x += ((lidOpen ? -1.6 : 0) - BOX.lid.rotation.x) * Math.min(1, dt * 6);
   BOX.beam.material.opacity = .08 + Math.sin(now * 2) * .025;
+  { const open = Math.min(1, -BOX.lid.rotation.x / 1.6), pulse = .75 + Math.sin(now * 6) * .25;
+    BOX.innerM.opacity = open * .55 * pulse; if(BOX.light) BOX.light.intensity = open * 2.2 * pulse;
+    if(BOX.state === 'spin' && Math.random() < dt * 14){ const wp = BOX.disp.getWorldPosition(new THREE.Vector3()); fx(wp.clone().add(new THREE.Vector3(rand(-.7, .7), rand(-.3, .1), rand(-.25, .25))), { add: true, tex: glowTex, color: pick([0x8ac0ff, 0xffd060, 0xffffff]), v: new THREE.Vector3(0, rand(.4, 1.2), 0), life: rand(.5, 1), size: .09, size1: .01 }); } }
   if(BOX.state === 'spin'){
     BOX.disp.position.y = .7 + Math.min(1, BOX.t / 4) * .55; BOX.swapT -= dt;
     if(BOX.swapT <= 0){ showDisp(boxRoll()); BOX.swapT = .08 + BOX.t * .045; }
@@ -1828,7 +1869,7 @@ const UPG = { x: MAPD.upg ? MAPD.upg.x : -1, z: MAPD.upg ? MAPD.upg.z : -1, face
       if(UPG.state === 'ready'){ const g = UPG.gun; UPG.gun = null; UPG.state = 'idle'; while(UPG.disp.children.length) UPG.disp.remove(UPG.disp.children[0]); giveGun(g); SND.buy(); return; }
       if(UPG.state !== 'idle') return; const g = P.guns[P.gi]; if(!g || g.up) return; if(!spend(5000)) return;
       P.guns.splice(P.gi, 1); P.gi = 0; setVM(); hudGun(); UPG.gun = newGun(g.k, true); UPG.state = 'work'; UPG.t = 0; SND.upgrade();
-      const m = buildGun(W[g.k].model, false, false); m.rotation.y = Math.PI / 2; if(m.userData.real){ m.scale.setScalar(.7 / m.userData.len); m.children[0].position.z = 0; } UPG.disp.add(m); } });
+      const m = buildGun(W[g.k].model, false, false); m.rotation.y = Math.PI / 2; if(m.userData.real){ m.scale.setScalar(1.05); m.children[0].position.z = 0; } UPG.disp.add(m); } });
 }
 function updUpg(dt){
   const pw = power && !UPG.broken; UPG.t += dt; UPG.pm.emissiveIntensity = pw ? (UPG.state === 'work' ? 1 + Math.sin(now * 20) * .5 : .7) : .1;
@@ -2424,7 +2465,7 @@ function fireGun(){
       FIRE_BLAST = pellets > 1; hitscan(o, dir, st.dmg, d.head, d.pierce || 1, 'gun'); FIRE_BLAST = false;
     }
   }
-  SND.gun(d.model, g.up);
+  SND.gun(d.snd || d.model, g.up);
   P.kick = Math.min(1, P.kick + d.kick * 6); P.pitch += d.kick * (P.ads > .6 ? .2 : .35); P.yaw += rand(-1, 1) * d.kick * .15;
   muzzleT = .05; muzzleLight.position.copy(o).addScaledVector(fwd, 1); L2V(muzzleLight.position); muzzleLight.intensity = HQ ? 6 : 4;
   hudGun(); if(g.mag === 0 && g.res > 0) setTimeout(() => { if(P.guns[P.gi] === g && g.mag === 0) reload(); }, 200);
