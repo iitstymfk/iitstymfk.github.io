@@ -305,6 +305,7 @@ async function loadAssets(onProg){
   if(MAPD.special === 'argus') jobs.push(load('assets/zombie/argus.glb').then(g => { g.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g.scene); const h = b.max.y - b.min.y; g.fit = h > 0 ? 1.35 / h : 1; g.scene.traverse(o => { if(o.isMesh){ o.frustumCulled = false; o.castShadow = SHADOWS; if(o.material){ o.material.roughness = .7; o.material.metalness = 0; o.material.envMapIntensity = .3; } } }); ASSETS.argus = g; }).catch(e => console.warn('argus', e)).finally(tick));
   jobs.push(load('assets/zombie/hellhound.glb').then(g => { prepDog(g); ASSETS.dog = g; }).catch(e => console.warn('hellhound', e)).finally(tick));
   jobs.push(load('assets/zombie/skeleton-zombie.glb').then(g => { ASSETS.zombie = g; }).catch(e => console.warn('zombie', e)).finally(tick));
+  if(MAPD.theme === 'asylum') jobs.push(load('assets/cemetery.glb').then(g => { ASSETS.cem = {}; for(const o of [...g.scene.children]){ o.position.set(0, 0, 0); o.traverse(m => { if(m.isMesh){ m.castShadow = m.receiveShadow = SHADOWS; if(m.material){ m.material.envMapIntensity = .4; if(m.material.map && /fence|gate/.test(o.name)){ m.material.alphaTest = .5; m.material.side = THREE.DoubleSide; } } } }); ASSETS.cem[o.name] = o; } }).catch(e => console.warn('cemetery', e)));
   jobs.push(load('assets/scifi/Prop_Grenade.gltf').then(g => { ASSETS.grenade = g.scene; }).catch(() => {}).finally(tick));
   jobs.push(load('assets/scifi/Prop_Barrel1.gltf').then(g => { ASSETS.barrel = g.scene; }).catch(() => {}).finally(tick));
   await Promise.all(jobs); ASSETS.ready = true;
@@ -3392,8 +3393,34 @@ function decorOutside(){
       if(k) add(k, x, z, R() * 6.28); }
     for(let t = 4; t < len; t += 11){ const d = 11; add('pole', sx ? (sx < 0 ? -d : Wd + d) : t, sx ? t : (sz < 0 ? -d : Hd + d), sx ? 0 : Math.PI / 2); } }
 }
+// Hollow Pines Asylum: a graveyard behind the courtyard's north gates, and a dry-stone wall with lamps and dead trees around the grounds
+function decorCemetery(){
+  const C = ASSETS.cem; if(!C || MAPD.theme !== 'asylum') return;
+  let seed = 4242; const R = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const Wd = W0 * CELL, Hd = GH * CELL, wins = [];
+  for(let z = 0; z < GH; z++) for(let x = 0; x < W0; x++) if(G[z][x] === 'W') wins.push(wpos(x, z));
+  // keep the zombies' walk from their spawn point to each window clear
+  const lane = (x, z) => wins.some(w => w.z < 2 ? (z < 1 && Math.abs(w.x - x) < 1.9) : w.z > Hd - 2 ? (z > Hd - 1 && Math.abs(w.x - x) < 1.9) : w.x < 2 ? (x < 1 && Math.abs(w.z - z) < 1.9) : w.x > Wd - 2 ? (x > Wd - 1 && Math.abs(w.z - z) < 1.9) : false);
+  const add = (k, x, z, ry = 0, sc = 1, tilt = 0) => { const src = C[k]; if(!src) return null; const o = src.clone(); o.position.set(x, 0, z); o.rotation.set(tilt, ry, tilt * .6); o.scale.setScalar(sc); o.userData.visual = true; level.add(o); return o; };
+  // the graveyard: rows of headstones between the courtyard wall and the north boundary wall
+  const gx0 = 10 * CELL, gx1 = 26 * CELL;
+  for(let z = -3.2; z > -16; z -= 2.3) for(let x = gx0 + .8; x < gx1; x += 1.55 + R() * .5){
+    const px = x + (R() - .5) * .35, pz = z + (R() - .5) * .4; if(lane(px, pz) || R() < .12) continue;
+    const k = 'grave' + (1 + Math.floor(R() * 5)); add(k, px, pz, (R() - .5) * .25 + Math.PI, .9 + R() * .25, (R() - .5) * (k === 'grave5' ? 0 : .16)); }
+  for(const [x, z, k] of [[gx0 - 1.5, -6, 'tree2'], [gx1 + 1.2, -12, 'tree4'], [(gx0 + gx1) / 2 + 3.5, -17, 'tree5'], [gx0 + 3, -15.5, 'tree1']]) if(!lane(x, z)) add(k, x, z, R() * 6.28, .9 + R() * .2);
+  // chain-link fence closing the graveyard off from the rest of the grounds
+  for(let z = -1.6; z > -17; z -= 3.2){ add('fence', gx0 - .2, z - 1.6, Math.PI / 2); add('fence', gx1 + .2, z - 1.6, Math.PI / 2); }
+  // dry-stone boundary wall around the whole grounds, 11 m out, with columns, lamps and a few dead trees
+  const d = 11.2, gate = (x, z) => lane(x, z);
+  for(let x = -d; x < Wd + d - 1; x += 3.2) for(const z of [-d, Hd + d]){ const cx = x + 1.6; if(!gate(cx, z)) add('dwall', cx, z, 0); if(Math.round((x + d) / 3.2) % 3 === 0) add('dcol', x, z); }
+  for(let z = -d; z < Hd + d - 1; z += 3.2) for(const x of [-d, Wd + d]){ const cz = z + 1.6; if(!gate(x, cz)) add('dwall', x, cz, Math.PI / 2); if(Math.round((z + d) / 3.2) % 3 === 0) add('dcol', x, z); }
+  for(const [x, z, ry] of [[-6, Hd * .3, Math.PI / 2], [-6, Hd * .75, Math.PI / 2], [Wd + 6, Hd * .3, -Math.PI / 2], [Wd + 6, Hd * .75, -Math.PI / 2], [Wd * .25, Hd + 6, Math.PI], [Wd * .75, Hd + 6, Math.PI], [gx0 + 2, -9, Math.PI / 2]]){
+    if(lane(x, z)) continue; add('lamp', x, z, ry); const l = new THREE.PointLight(0xbfd0ff, 6, 14, 1.6); l.position.set(x, 4, z); l.userData.visual = true; level.add(l); }
+  for(let i = 0; i < 14; i++){ const side = i % 4, t = R(); const x = side === 0 ? -3 - R() * 6 : side === 1 ? Wd + 3 + R() * 6 : t * Wd, z = side < 2 ? t * Hd : side === 2 ? Hd + 3 + R() * 6 : -3 - R() * 6;
+    if(side === 3 && x > gx0 - 2 && x < gx1 + 2) continue; if(!lane(x, z)) add('tree' + (1 + Math.floor(R() * 5)), x, z, R() * 6.28, .8 + R() * .3); }
+}
 function decorate(){
-  placeProps(); decorOutside();
+  placeProps(); decorOutside(); decorCemetery();
   decorSVG();
   if(!ASSETS.barrel) return;
   for(const [x, z, fire] of (MAPD.barrels || [])){

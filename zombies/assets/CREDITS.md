@@ -76,3 +76,9 @@
 - `guns/ak47.glb`, `guns/grease.glb`, `guns/suomi.glb`, `guns/flare.glb`: **Free CC0 Guns & Explosives pack** (3dmodelscc0, itch.io), CC0. Textures reduced to 1K.
 - `guns/famas.glb`, `guns/asval.glb`, `guns/mac10.glb`, `guns/glock.glb`: from "Guns_Pack" (itch.io), same pack as the SMG/LMG/sniper.
 - `guns/deagle.glb`: "Pistols & Revolvers - 18 3D Handguns" by Akuyzer (desert_handgun); free to use in games, not to be redistributed on its own. Reduced to 16k triangles and 1K textures.
+
+## Hollow Pines Asylum grounds (assets/cemetery.glb, built by tools/build_cemetery.py)
+- Dead trees: Quaternius, Stylized Nature MegaKit (CC0).
+- Chain-link fence, dry-stone wall and column: "all_fences" pack (free download).
+- Street lamp: "URBAN" pack (free download).
+- Gravestones: modelled for this game.
