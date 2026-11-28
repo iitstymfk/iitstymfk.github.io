@@ -91,7 +91,7 @@ textarea{width:100%;min-height:90px;background:#0e0e11;color:var(--fg);border:1p
 <script>
 const $ = s => document.querySelector(s);
 const LSK = 'iz_maps';
-const PERKS = { revive: ['Second Wind', '#3aa0ff'], tough: ['Tough Brew', '#ff3030'], rapid: ['Rapid Fire', '#ffd030'], speed: ['Speed Mix', '#40ff70'], stamina: ['Stamina Shot', '#ff9a30'] };
+const PERKS = { revive: ['Second Wind', '#3aa0ff'], tough: ['Tough Brew', '#ff3030'], rapid: ['Rapid Fire', '#ffd030'], speed: ['Speed Mix', '#40ff70'], stamina: ['Stamina Shot', '#ff9a30'], deadshot: ['Deadshot', '#cfd8e0'], double: ['Double Tap', '#c87a3a'], phd: ['PhD Flopper', '#b046ff'], mule: ['Mule Kick', '#3fd6c8'] };
 const GUNS = { rifle: ['Garand-K', 500], smg: ['Ranger SMG', 1000], ar: ['Storm AR', 1400], shotgun: ['Trench 12', 1500], revolver: ['Python .357', 1200], sniper: ['Vulture .50', 2000], lmg: ['Brute LMG', 2500] };
 let PEND = null;
 const STDIR = { e: [1, 0], w: [-1, 0], s: [0, 1], n: [0, -1] }; let stDir = 'e';
@@ -320,7 +320,7 @@ function checks(){
   if(sr >= 0 && !startWins) add('bad', 'The start room needs a window, or no zombies come in round 1.');
   const doorLetters = new Set(M.grid.join('').split('').filter(isDoor)); if(n > 1 && !doorLetters.size) add('meh', 'You have more than one room but no doors: rooms without a door can never open.');
   if(!M.box.length) add('meh', 'No mystery box spots.'); else add('ok', `${M.box.length} box spot${M.box.length === 1 ? '' : 's'}.`);
-  const pk = Object.keys(M.perks).length; add(pk ? 'ok' : 'meh', `${pk} of 5 perks placed.`);
+  const pk = Object.keys(M.perks).length; add(pk ? 'ok' : 'meh', `${pk} of ${Object.keys(PERKS).length} perks placed (new ones you skip are placed automatically).`);
   if(!M.power) add('meh', 'No power switch: power is on from the start.'); if(!M.upg) add('meh', 'No Upgrade machine.');
   const bad = [...M.box, ...Object.values(M.perks), ...(M.upg ? [M.upg] : []), ...(M.power ? [M.power] : []), ...M.wallbuys].filter(o => atF(o.lv || 0, o.x, o.z) !== '.');
   for(const st of (M.stairs || [])){ const lo = st.lv || 0, cells = stairCells(st), ex = [st.x + st.dir[0] * 4, st.z + st.dir[1] * 4];

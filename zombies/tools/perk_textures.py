@@ -6,6 +6,9 @@ OUT='/home/claude/iitstymfk.github.io/zombies/assets/tex/perk/'; os.makedirs(OUT
 FB='/tmp/fonts/node_modules/@fontsource/bungee/files/bungee-latin-400-normal.woff'; FO='/tmp/fonts/node_modules/@fontsource/oswald/files/oswald-latin-700-normal.woff'
 chip=Image.open(S+'Metal_11-512x512.png').convert('RGB'); rust=Image.open(S+'Metal_23-512x512.png').convert('RGB'); steel=Image.open(S+'Metal_01-512x512.png').convert('RGB'); rivet=Image.open(S+'Metal_21-512x512.png').convert('RGB'); grey=Image.open(S+'Metal_19-512x512.png').convert('RGB')
 PERKS={'revive':('SECOND','WIND','#3aa0ff','cross'),'tough':('TOUGH','BREW','#ff3030','heart'),'rapid':('RAPID','FIRE','#ffd030','bolt'),'speed':('SPEED','MIX','#40ff70','cycle'),'stamina':('STAMINA','SHOT','#ff9a30','chev')}
+PERKS.update({'deadshot':('DEAD','SHOT','#cfd8e0','target'),'double':('DOUBLE','TAP','#c87a3a','two'),'phd':('PHD','FLOPPER','#b046ff','blast'),'mule':('MULE','KICK','#3fd6c8','shoe')})
+import sys
+if len(sys.argv)>1: PERKS={k:v for k,v in PERKS.items() if k in sys.argv[1:]}
 def hexc(h): return tuple(int(h[i:i+2],16) for i in (1,3,5))
 def tile(img,w,h):
     o=Image.new('RGB',(w,h))
@@ -45,6 +48,20 @@ def icon(d,kind,cx,cy,r,col,width=0):
         for ang,dirn in ((340,1),(160,1)):
             a=math.radians(ang); px,py=cx+math.cos(a)*r*.86,cy+math.sin(a)*r*.86; t=math.radians(ang+90)
             d.polygon([(px+math.cos(t)*r*.32,py+math.sin(t)*r*.32),(px+math.cos(a)*r*.35,py+math.sin(a)*r*.35),(px-math.cos(a)*r*.35,py-math.sin(a)*r*.35)],fill=col)
+    elif kind=='target':
+        w=max(4,int(r*.16)); d.ellipse([cx-r,cy-r,cx+r,cy+r],outline=col,width=w); d.ellipse([cx-r*.45,cy-r*.45,cx+r*.45,cy+r*.45],outline=col,width=w)
+        for a,b in (((cx-r*1.15,cy),(cx-r*.2,cy)),((cx+r*.2,cy),(cx+r*1.15,cy)),((cx,cy-r*1.15),(cx,cy-r*.2)),((cx,cy+r*.2),(cx,cy+r*1.15))): d.line([a,b],fill=col,width=w)
+    elif kind=='two':
+        for k2 in (-.42,.42):
+            x0=cx+k2*r; w=r*.26; d.rectangle([x0-w,cy-r*.25,x0+w,cy+r*.85],fill=col); d.ellipse([x0-w,cy-r*.95,x0+w,cy-r*.05],fill=col); d.polygon([(x0-w,cy-r*.5),(x0+w,cy-r*.5),(x0+w,cy-r*.25),(x0-w,cy-r*.25)],fill=col)
+    elif kind=='blast':
+        pts=[]
+        for i in range(16):
+            a=i*math.pi/8; rr=r if i%2==0 else r*.48; pts.append((cx+math.cos(a)*rr,cy+math.sin(a)*rr))
+        d.polygon(pts,fill=col)
+    elif kind=='shoe':
+        w=int(r*.36); d.arc([cx-r*.85,cy-r*.95,cx+r*.85,cy+r*.75],150,390,fill=col,width=w)
+        for sx in (-1,1): d.rectangle([cx+sx*r*.62-w*.6,cy+r*.15,cx+sx*r*.62+w*.6,cy+r*.95],fill=col)
     elif kind=='chev':
         for k in (-.45,.25):
             x0=cx+k*r; d.polygon([(x0-r*.35,cy-r*.8),(x0+r*.05,cy-r*.8),(x0+r*.55,cy),(x0+r*.05,cy+r*.8),(x0-r*.35,cy+r*.8),(x0+r*.15,cy)],fill=col)
