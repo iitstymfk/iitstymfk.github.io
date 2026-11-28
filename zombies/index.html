@@ -710,36 +710,40 @@ const THEMES = [
   const want = ['deadshot', 'double', 'phd', 'mule'].filter(k => !M.perks[k]); if(!want.length) return;
   const g = M.grid.map(r => r.split('')), H = g.length, Wd = g[0].length, K = (x, z) => z * 10000 + x;
   const off = lv => { const b = BANDS.find(b => b.lv === (lv || 0)); return b ? b.x0 : 0; };
-  const bad = new Set(), block = (x, z, r) => { for(let dz = -r; dz <= r; dz++) for(let dx = -r; dx <= r; dx++) bad.add(K(x + dx, z + dz)); };
-  for(let z = 0; z < H; z++) for(let x = 0; x < Wd; x++){ const c = g[z][x];
-    if(c === 'W' || c === 'S' || c === 'O' || c === '|' || (/[A-Z]/.test(c) && !'CMS'.includes(c))) block(x, z, 2); else if(c === 'C') block(x, z, 1); }
-  for(const st of STAIRS){ block(st.landing[0], st.landing[1], 2); block(st.exit[0], st.exit[1], 2); block(st.topHole[0], st.topHole[1], 2); }
-  const mark = (o, r) => { if(o) block(o.x, o.z, r); };
-  (M.wallbuys || []).forEach(o => mark(o, 2)); (M.box || []).forEach(o => mark(o, 2)); mark(M.upg, 2); mark(M.power, 2); mark(M.spawn, 2);
-  for(const t of (M.traps || [])){ for(const c of t.cells) block(c[0] + off(c[2]), c[1], 2); if(t.sw) block(t.sw[0] + off(t.sw[2]), t.sw[1], 2); }
-  for(const zp of (M.zips || [])) for(const e of [zp.a, zp.b]) block(e[0] + off(e[2]), e[1], 2);
-  for(const pt of (M.portals || [])){ block(pt.a[0] + off(pt.a[2]), pt.a[1], 2); block(pt.b[0] + off(pt.b[2]), pt.b[1], 2); }
-  for(const b of (M.barrels || [])) block(b[0], b[1], 1);
-  for(const pr of (M.props || [])) block(pr.x + off(pr.lv), pr.z, 1);
   const fl = (x, z) => g[z] && g[z][x] === '.' && !(M.sky && M.sky[z] && M.sky[z][x] === 'o');
-  // cells inside named rooms (flood over plain floor from each room's name tag)
   const inRoom = new Set();
   for(const [nx, nz] of (M.names || [])){ if(!fl(nx, nz)) continue; const q = [[nx, nz]]; inRoom.add(K(nx, nz));
     while(q.length){ const [x, z] = q.pop(); for(const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X = x + dx, Z = z + dz; if(fl(X, Z) && !inRoom.has(K(X, Z))){ inRoom.add(K(X, Z)); q.push([X, Z]); } } } }
-  const cand = [];
-  for(let z = 1; z < H - 1; z++) for(let x = 1; x < Wd - 1; x++){
-    if(!fl(x, z) || bad.has(K(x, z)) || (inRoom.size && !inRoom.has(K(x, z)))) continue;
-    const walls = [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx, dz]) => g[z + dz][x + dx] === '#'); if(walls.length !== 1) continue;
-    const f = [-walls[0][0], -walls[0][1]];
-    if(!fl(x + f[0], z + f[1]) || !fl(x + 2 * f[0], z + 2 * f[1]) || !fl(x + f[1], z + f[0]) || !fl(x - f[1], z - f[0])) continue;
-    cand.push([x, z, f]); }
   const placed = Object.values(M.perks).map(p => [p.x, p.z]);
-  for(const k of want){
-    let best = null, bd = -1;
-    for(const [x, z, f] of cand){ let d = 1e9; for(const [px, pz] of placed) d = Math.min(d, Math.abs(px - x) + Math.abs(pz - z)); if(d < 4) continue; if(d > bd){ bd = d; best = [x, z, f]; } }
-    if(!best) break;
-    M.perks[k] = { x: best[0], z: best[1], face: best[2] }; placed.push([best[0], best[1]]); block(best[0], best[1], 2);
-    for(let i = cand.length - 1; i >= 0; i--) if(bad.has(K(cand[i][0], cand[i][1]))) cand.splice(i, 1);
+  // strict first; if a crowded map has no room, allow a bit closer to doors/windows, then anywhere indoors
+  for(const [r, room, ahead] of [[2, true, 2], [1, true, 2], [1, false, 1]]){
+    if(!want.length) break;
+    const bad = new Set(), block = (x, z, q) => { for(let dz = -q; dz <= q; dz++) for(let dx = -q; dx <= q; dx++) bad.add(K(x + dx, z + dz)); };
+    for(let z = 0; z < H; z++) for(let x = 0; x < Wd; x++){ const c = g[z][x];
+      if(c === 'W' || c === 'S' || c === 'O' || c === '|' || (/[A-Z]/.test(c) && !'CMS'.includes(c))) block(x, z, r); else if(c === 'C') block(x, z, 1); }
+    for(const st of STAIRS){ block(st.landing[0], st.landing[1], r); block(st.exit[0], st.exit[1], r); block(st.topHole[0], st.topHole[1], r); }
+    const mark = o => { if(o) block(o.x, o.z, r); };
+    (M.wallbuys || []).forEach(mark); (M.box || []).forEach(mark); mark(M.upg); mark(M.power); mark(M.spawn);
+    for(const t of (M.traps || [])){ for(const c of t.cells) block(c[0] + off(c[2]), c[1], r); if(t.sw) block(t.sw[0] + off(t.sw[2]), t.sw[1], r); }
+    for(const zp of (M.zips || [])) for(const e of [zp.a, zp.b]) block(e[0] + off(e[2]), e[1], r);
+    for(const pt of (M.portals || [])){ block(pt.a[0] + off(pt.a[2]), pt.a[1], r); block(pt.b[0] + off(pt.b[2]), pt.b[1], r); }
+    for(const b of (M.barrels || [])) block(b[0], b[1], 1);
+    for(const pr of (M.props || [])) block(pr.x + off(pr.lv), pr.z, 1);
+    for(const [px, pz] of placed) block(px, pz, 2);
+    const cand = [];
+    for(let z = 1; z < H - 1; z++) for(let x = 1; x < Wd - 1; x++){
+      if(!fl(x, z) || bad.has(K(x, z)) || (room && inRoom.size && !inRoom.has(K(x, z)))) continue;
+      const walls = [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx, dz]) => g[z + dz][x + dx] === '#'); if(walls.length !== 1) continue;
+      const f = [-walls[0][0], -walls[0][1]]; let ok = true;
+      for(let k = 1; k <= ahead; k++) if(!fl(x + k * f[0], z + k * f[1])) ok = false;
+      if(!ok || !fl(x + f[1], z + f[0]) || !fl(x - f[1], z - f[0])) continue;
+      cand.push([x, z, f]); }
+    while(want.length){
+      let best = null, bd = -1;
+      for(const [x, z, f] of cand){ if(bad.has(K(x, z))) continue; let d = 1e9; for(const [px, pz] of placed) d = Math.min(d, Math.abs(px - x) + Math.abs(pz - z)); if(d < 4) continue; if(d > bd){ bd = d; best = [x, z, f]; } }
+      if(!best) break;
+      const k = want.shift(); M.perks[k] = { x: best[0], z: best[1], face: best[2] }; placed.push([best[0], best[1]]); block(best[0], best[1], 2);
+    }
   }
 })(MAPD);
 (function themeDress(M){
