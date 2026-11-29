@@ -281,7 +281,7 @@ const opts = { sens: LS.get('sens', 1), vol: LS.get('vol', 0.8), quality: LS.get
 const buzz = ms => { if(isTouch && opts.haptic && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try { navigator.vibrate(ms); } catch(e){} };
 const QL = { ultra: 3, high: 2, med: 1, low: 0 }[opts.quality] ?? 2;
 const HQ = QL >= 2, LQ = QL === 0, POST = QL >= 1, SHADOWS = QL >= 2;
-const BASE_PR = Math.min(devicePixelRatio, (isTouch ? [.7, .85, 1, 1.25] : [1, 1.25, 1.5, 2])[QL]); // phones render fewer pixels (the screen is huge) and are scaled up
+const BASE_PR = Math.min(devicePixelRatio, [1, 1.25, 1.5, 2][QL]);
 const SB_URL = 'https://nbqifpnkdwjzvapyztqh.supabase.co', SB_KEY = 'sb_publishable_dPkzVxWoTvXLkaIYwy9xQw_X6G49pGS';
 async function rpc(fn, args){
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
@@ -1169,11 +1169,10 @@ const boomLight = new THREE.PointLight(0xff7a20, 0, 14, 1.4); scene.add(boomLigh
    the walls, floors and some zombies silently fail to draw (all black). So only the nearest lights stay switched on,
    always the same number of them (a steady count means shaders never have to be rebuilt). */
 const LB = (() => { const cap = GPU ? 4000 : (renderer.capabilities.maxFragmentUniforms || 224), room = Math.max(60, cap - 110);
-  const spot = GPU ? (isTouch ? 4 : 12) : isTouch ? 3 : 8, point = GPU ? (isTouch ? 12 : 48) : Math.max(4, Math.min(isTouch ? 10 : 24, Math.floor((room - spot * 8) / 5)));
+  const spot = GPU ? (isTouch ? 6 : 12) : isTouch ? 3 : 8, point = GPU ? (isTouch ? 24 : 48) : Math.max(4, Math.min(isTouch ? 10 : 24, Math.floor((room - spot * 8) / 5)));
   return { spot, point, all: [], t: 0, scan: 0 }; })();
 function lightBudget(){
   const t = performance.now(); if(t - LB.t < 200) return; LB.t = t;
-  if(window.__px && __px.noLights){ for(const l of LB.all) l.visible = false; return; }
   if(t - LB.scan > 2000){ LB.scan = t; LB.all = []; scene.traverse(o => { if((o.isPointLight || o.isSpotLight) && o !== flashlight && o !== muzzleLight && o !== boomLight && !o.userData.always) LB.all.push(o); }); }
   const cp = camera.getWorldPosition(new THREE.Vector3()), wp = new THREE.Vector3(), sc = [];
   for(const l of LB.all){ if(!l.parent) continue; l.getWorldPosition(wp); sc.push([l, wp.distanceToSquared(cp) + (l.intensity > 0 ? 0 : 1e6)]); }
@@ -3161,27 +3160,7 @@ function frame(t){
   draw(dt);
   if(G_STATE === 'play') autoPerf((t - (frame.prev || t)) / 1000); frame.prev = t;
 }
-/* ?perf=1: on-screen frame stats and switches to find out what costs the most */
-const PX = /[?&]perf=1/.test(location.search) ? { n: 0, t: performance.now(), fps: 0, lock: false, noShadow: false, noBloom: false, noLights: false, lightN: 0, el: null } : null;
-if(PX){ renderer.info.autoReset = false; window.__px = PX; window.__rd = renderer;
-  const el = PX.el = document.createElement('div'); el.style.cssText = 'position:fixed;left:6px;top:6px;z-index:50;font:11px/1.35 monospace;color:#9f9;background:#000a;padding:5px 7px;border-radius:6px;max-width:60vw;pointer-events:auto';
-  el.innerHTML = '<div id="pxt"></div><div id="pxb" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px"></div>'; document.body.appendChild(el);
-  const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'font:11px monospace;padding:4px 6px;background:#222;color:#fff;border:1px solid #666;border-radius:4px'; b.addEventListener('click', e => { e.stopPropagation(); fn(b); }); b.addEventListener('pointerdown', e => e.stopPropagation()); $('#pxb').appendChild(b); return b; };
-  const flip = (b, name, on) => { b.style.background = on ? '#a22' : '#222'; b.textContent = name + (on ? ' OFF' : ''); };
-  btn('Shadows', b => { PX.lock = true; PX.noShadow = !PX.noShadow; renderer.shadowMap.enabled = !PX.noShadow && SHADOWS; scene.traverse(o => { if(o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); flip(b, 'Shadows', PX.noShadow); });
-  btn('Bloom', b => { PX.lock = true; PX.noBloom = !PX.noBloom; if(bloomPass) bloomPass.enabled = !PX.noBloom; flip(b, 'Bloom', PX.noBloom); });
-  btn('Lights', b => { PX.lock = true; PX.noLights = !PX.noLights; flip(b, 'Lights', PX.noLights); });
-  btn('Res-', () => { PX.lock = true; PERF.pr = Math.max(.4, PERF.pr - .15); renderer.setPixelRatio(PERF.pr); resize(); });
-  btn('Res+', () => { PX.lock = true; PERF.pr = Math.min(2, PERF.pr + .15); renderer.setPixelRatio(PERF.pr); resize(); });
-}
-function pxFrame(){
-  PX.n++; const t = performance.now(); if(t - PX.t < 500) return; PX.fps = PX.n * 1000 / (t - PX.t); PX.n = 0; PX.t = t;
-  if(t - (PX.sc || 0) > 2000){ PX.sc = t; let l = 0, sh = 0, o = 0; scene.traverse(x => { o++; if((x.isPointLight || x.isSpotLight) && x.visible && x.intensity > 0){ l++; if(x.castShadow) sh++; } }); PX.lightN = l; PX.shN = sh; PX.objN = o; }
-  const i = renderer.info, r = i.render, z = $('#pxt');
-  if(z) z.innerHTML = `${PX.fps.toFixed(0)} fps${GPU ? ' (WebGPU)' : ''}<br>calls ${r.calls}  tris ${(r.triangles / 1000).toFixed(0)}k<br>res ${innerWidth}x${innerHeight} @${renderer.getPixelRatio().toFixed(2)}<br>lights ${PX.lightN} (shadow ${PX.shN})  objs ${PX.objN}<br>geo ${i.memory.geometries} tex ${i.memory.textures}`;
-}
-function draw(dt){ if(PX) renderer.info.reset(); draw0(dt); if(PX) pxFrame(); }
-function draw0(dt){
+function draw(dt){
   updDust(performance.now() / 1000);
   const vm = G_STATE === 'play' || G_STATE === 'pause';
   SKYROOT.position.copy(camera.position);
@@ -3193,7 +3172,7 @@ function draw0(dt){
 // automatic quality: lower the resolution (then shadows, then bloom) if the frame rate drops, raise it back when there's room
 const PERF = { t: 0, n: 0, pr: BASE_PR, good: 0, warm: 0 };
 function autoPerf(rdt){
-  if(PX && PX.lock) return; if(!(rdt > 0) || rdt > .5) return; PERF.warm += rdt; if(PERF.warm < 4) return;
+  if(!(rdt > 0) || rdt > .5) return; PERF.warm += rdt; if(PERF.warm < 4) return;
   PERF.t += rdt; PERF.n++; if(PERF.t < (isTouch ? 1.5 : 2.5)) return;
   const fps = PERF.n / PERF.t; PERF.t = PERF.n = 0;
   if(fps < 44){
