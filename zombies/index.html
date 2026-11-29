@@ -1022,10 +1022,28 @@ for(const B of BANDS){ B.g = new THREE.Group(); B.g.position.set(-B.x0 * CELL, B
         for(const y of [1.02, .55, .12]){ const b = new THREE.Mesh(bar, railM); b.position.y = y; g.add(b); }
         for(const px of [-CELL / 2 + .03, 0, CELL / 2 - .03]){ const q = new THREE.Mesh(post, railM); q.position.set(px, .525, 0); g.add(q); }
         level.add(g); } } }
+  // the edge of every opening in an upper floor (stair holes, atriums) gets a thick trimmed lip, so the floor
+  // reads as a real slab from below instead of a paper-thin sheet
+  { const lipM = mat({ color: 0x3a2c20, roughness: .8, metalness: 0 }), capM = mat({ color: 0x5a4632, roughness: .7, metalness: 0 });
+    const lipG = new THREE.BoxGeometry(CELL + .02, .34, .14), capG = new THREE.BoxGeometry(CELL + .02, .05, .2);
+    for(const B of BANDS){ if(B.lv <= 0 && !BANDS.some(b => b.lv === B.lv - 1)) continue;
+      for(let z = 0; z < GH; z++) for(let x = B.x0; x < B.x0 + W0; x++){ if(G[z][x] !== 'O') continue;
+        for(const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const c = G[z + dz] && G[z + dz][x + dx]; if(!c || c === 'O' || c === ' ' || c === '|') continue;
+          const ex = (x + .5 + dx * .5) * CELL, ez = (z + .5 + dz * .5) * CELL, rot = dx ? Math.PI / 2 : 0;
+          const lip = new THREE.Mesh(lipG, lipM); lip.position.set(ex + dx * .07, -.15, ez + dz * .07); lip.rotation.y = rot; lip.castShadow = lip.receiveShadow = SHADOWS; level.add(lip);
+          const cap = new THREE.Mesh(capG, capM); cap.position.set(ex + dx * .1, .02, ez + dz * .1); cap.rotation.y = rot; level.add(cap); } } } }
   // stairs: solid steps rising toward the floor above
   for(const st of STAIRS){ const n = st.len * 4, B = bandOfCell(st.start[0]);
     for(let k = 0; k < n; k++){ const h = WH * (k + 1) / n, along = (k + .5) / n * st.len * CELL; const g = new THREE.Mesh(new THREE.BoxGeometry(st.dir[0] ? st.len * CELL / n + .01 : CELL * .98, h, st.dir[1] ? st.len * CELL / n + .01 : CELL * .98), M.wood);
-      const sx = (st.start[0] + .5) * CELL + st.dir[0] * (along - CELL / 2), sz = (st.start[1] + .5) * CELL + st.dir[1] * (along - CELL / 2); g.position.set(sx, h / 2, sz); g.castShadow = g.receiveShadow = SHADOWS; level.add(g); } }
+      const sx = (st.start[0] + .5) * CELL + st.dir[0] * (along - CELL / 2), sz = (st.start[1] + .5) * CELL + st.dir[1] * (along - CELL / 2); g.position.set(sx, h / 2, sz); g.castShadow = g.receiveShadow = SHADOWS; level.add(g); }
+    // a sloped handrail on each open side (you can't step off the side once you're up high anyway)
+    const railM = mat({ color: 0x2c2e32, roughness: .45, metalness: .75 }), L = st.len * CELL;
+    for(const sg of [1, -1]){ const px = -st.dir[1] * sg, pz = st.dir[0] * sg; if(st.cells.every(c => { const n = G[c[1] + pz] && G[c[1] + pz][c[0] + px]; return !n || n === '#' || n === 'S' || n === ' ' || n === '|'; })) continue;
+      const at = a => [(st.start[0] + .5) * CELL + st.dir[0] * (a - CELL / 2) + px * CELL * .46, WH * a / L, (st.start[1] + .5) * CELL + st.dir[1] * (a - CELL / 2) + pz * CELL * .46];
+      const a0 = .3, a1 = L - .1, p0 = at(a0), p1 = at(a1), len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, len), railM); rail.position.set((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 + .95, (p0[2] + p1[2]) / 2);
+      rail.lookAt(p1[0], p1[1] + .95, p1[2]); level.add(rail);
+      for(let a = a0; a <= a1 + .01; a += (a1 - a0) / 4){ const p = at(a); const post = new THREE.Mesh(new THREE.BoxGeometry(.05, .95, .05), railM); post.position.set(p[0], p[1] + .475, p[2]); level.add(post); } } }
   { // outside ground: only where the ground floor is open sky, plus a big border around the map (so it never covers stair holes or sits on the basement ceiling)
     const pos = [], uv = [], q = (x0, z0, x1, z1) => { pos.push(x0, 0, z0, x0, 0, z1, x1, 0, z1, x0, 0, z0, x1, 0, z1, x1, 0, z0); uv.push(x0 / 220, z0 / 220, x0 / 220, z1 / 220, x1 / 220, z1 / 220, x0 / 220, z0 / 220, x1 / 220, z1 / 220, x1 / 220, z0 / 220); };
     const Wd = W0 * CELL, Hd = GH * CELL, E = 100;
@@ -2993,7 +3011,8 @@ function update(dt){
   const sy = Math.sin(P.yaw), cyw = Math.cos(P.yaw);
   const vx = (mx * cyw + mz * sy) * speed, vz = (-mx * sy + mz * cyw) * speed;
   if(P.zip) updZip(dt); else { const opx = P.pos.x, opz = P.pos.z, onGround = !(P.vy < 0) && P.pos.y - groundY(P.pos) < .3; P.pos.x += vx * dt; P.pos.z += vz * dt;
-    if(stairPortal(P.pos, opx, opz)){ flowDirty = true; P.vy = 0; } pushOut(P.pos, .3, solidP);
+    const onStair = G[cx(opz)] && G[cx(opz)][cx(opx)] === 'S' && P.pos.y > .8;
+    const sp = stairPortal(P.pos, opx, opz); if(sp){ flowDirty = true; P.vy = 0; } pushOut(P.pos, .3, onStair && !sp ? (x, z) => solidP(x, z) || (G[z] && G[z][x] !== 'S') : solidP);
     // walked into the open stairwell from the floor above: drop through to the floor below
     { const hx = cx(P.pos.x), hz = cx(P.pos.z); if(STAIR_HOLES.has(hx + ',' + hz)){ const st = STAIRS.find(s2 => s2.cells.some(c => c[0] + s2.du === hx && c[1] === hz)); if(st){ P.pos.x -= st.du * CELL; P.pos.y += WH; P.vy = Math.min(P.vy || 0, 0); flowDirty = true; } } }
     // gravity: stick to floors and stairs while walking, fall when you step off a ledge
