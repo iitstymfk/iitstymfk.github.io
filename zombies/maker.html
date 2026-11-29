@@ -79,7 +79,9 @@ textarea{width:100%;min-height:90px;background:#0e0e11;color:var(--fg);border:1p
       <label>Easter eggs (skulls, soul chest, teddies) <input type="checkbox" id="oEggs"></label>
       <label>Special rounds (Max Ammo) <input type="checkbox" id="oDogs"></label>
       <label>Special round monster <select id="oSpecial"><option value="dogs">🐕 Hellhounds</option><option value="argus">👁 Argus</option></select></label>
-      <div class="small">No power switch on the map = power starts on.</div>
+      <label>Windows start bricked up (zombies smash the bricks out, you rebuild with planks) <input type="checkbox" id="oBrick"></label>
+      <label>Look <select id="oTheme"><option value="">🏚 Outpost (concrete, tiles)</option><option value="lab">🧪 Lab (steel panels)</option><option value="camp">🌲 Camp (wood cabins)</option><option value="asylum">🏥 Asylum (brick, wallpaper, graveyard)</option></select></label>
+      <div class="small">No power switch on the map = power starts on. The look also picks the furniture that fills rooms by their names (e.g. Kitchen, Morgue, Ward).</div>
     </div>
     <div class="card"><h3>Doors &amp; prices</h3><div id="doors"></div><div class="small">Each door letter is one door. Paint several cells with the same letter for a wide door.</div></div>
     <div class="card"><h3>Share / back up</h3>
@@ -92,16 +94,18 @@ textarea{width:100%;min-height:90px;background:#0e0e11;color:var(--fg);border:1p
 const $ = s => document.querySelector(s);
 const LSK = 'iz_maps';
 const PERKS = { revive: ['Second Wind', '#3aa0ff'], tough: ['Tough Brew', '#ff3030'], rapid: ['Rapid Fire', '#ffd030'], speed: ['Speed Mix', '#40ff70'], stamina: ['Stamina Shot', '#ff9a30'], deadshot: ['Deadshot', '#cfd8e0'], double: ['Double Tap', '#c87a3a'], phd: ['PhD Flopper', '#b046ff'], mule: ['Mule Kick', '#3fd6c8'] };
-const GUNS = { rifle: ['Garand-K', 500], smg: ['Ranger SMG', 1000], ar: ['Storm AR', 1400], shotgun: ['Trench 12', 1500], revolver: ['Python .357', 1200], sniper: ['Vulture .50', 2000], lmg: ['Brute LMG', 2500] };
+const GUNS = { rifle: ['Garand-K', 500], smg: ['Ranger SMG', 1000], ar: ['Storm AR', 1400], shotgun: ['Trench 12', 1500], revolver: ['Python .357', 1200], sniper: ['Vulture .50', 2000], lmg: ['Brute LMG', 2500],
+  glock: ['G18 Auto', 750], mac10: ['Mac-10', 1000], grease: ['Grease Gun', 1100], suomi: ['Suomi Drum', 1300], deagle: ['Sand Viper .50', 1250], famas: ['Clairon', 1500], ak47: ['Kalash-47', 1600], asval: ['Silent Val', 1800], flare: ['Flare Gun', 1000],
+  hammer: ['🔨 Claw Hammer', 1000], cleaver: ['🔪 Meat Cleaver', 1250], bat: ['🏏 Nail Bat', 1500], machete: ['🗡 Machete', 2000], axe: ['🪓 Fire Axe', 2500], boneknife: ['🦴 Bone Knife', 3000] };
 let PEND = null;
 const STDIR = { e: [1, 0], w: [-1, 0], s: [0, 1], n: [0, -1] }; let stDir = 'e';
 const TOOLS = [
-  ['Paint', [['wall', '🧱 Wall'], ['floor', '⬜ Floor'], ['out', '🌲 Outside'], ['win', '🪟 Window'], ['door', '🚪 Door'], ['crate', '📦 Crate'], ['open', '🕳 Open to below']]],
+  ['Paint', [['wall', '🧱 Wall'], ['floor', '⬜ Floor'], ['out', '🌲 Outside'], ['sky', '🌙 Open sky'], ['win', '🪟 Window'], ['door', '🚪 Door'], ['crate', '📦 Crate'], ['open', '🕳 Open to below']]],
   ['Place', [['spawn', '🧍 Start'], ['box', '❓ Box spot'], ['perk', '🥤 Perk'], ['buy', '🔫 Wall buy'], ['upg', '⬆ Upgrade'], ['power', '⚡ Power'], ['barrel', '🛢 Barrel'], ['fire', '🔥 Fire barrel'], ['light', '💡 Light'], ['name', '🏷 Room name'], ['stairs', '🪜 Stairs'], ['zip', '🚡 Zip line'], ['portal', '🌀 Portal']]],
   ['Edit', [['rotate', '↻ Turn'], ['erase', '✖ Remove thing'], ['move', '✋ Scroll']]],
 ];
 const HINTS = {
-  wall: 'Drag to paint walls.', floor: 'Drag to paint floor (also clears walls).', out: 'Open air: zombies come from here to the windows. The edge of the map counts as outside too.',
+  wall: 'Drag to paint walls.', sky: 'Ground floor only: drag over floor to take the roof off (a courtyard or yard under the night sky). Drag again to put the roof back.', floor: 'Drag to paint floor (also clears walls).', out: 'Open air: zombies come from here to the windows. The edge of the map counts as outside too.',
   win: 'Windows go in a wall between a room and the outside (or the map edge). Zombies climb in through them.', door: 'Paint a door between two rooms. Pick the letter below; cells with the same letter open together.',
   crate: 'Crates block walking but you can shoot over them.', open: 'Upper floors only: paint an opening over a room below to make it two storeys tall (a balcony gets railings automatically). Great with a zip line down.', spawn: 'Where you start. That room is open from the start.', box: 'Mystery box spots (it moves between them). Put them against a wall.',
   perk: 'Pick a perk, then tap a floor cell against a wall.', buy: 'Pick a gun, then tap a floor cell next to a wall; the chalk drawing goes on that wall.', upg: 'The Upgrade machine (one per map).',
@@ -144,10 +148,13 @@ function stockCopy(){ // a copy of the built-in Iitsty Outpost to remix
 }
 // ---------- helpers ----------
 let FL = 0; // floor being edited: -1 basement, 0 ground, 1 upstairs
-const FLNAME = { '-1': 'Basement', '0': 'Ground floor', '1': 'Upstairs' };
+const FLNAME = new Proxy({}, { get: (o, k) => { const lv = +k; return lv === 0 ? 'Ground floor' : lv === 1 ? 'Upstairs' : lv === -1 ? 'Basement' : lv > 0 ? `Floor ${lv + 1}` : `Basement ${-lv}`; } });
 function newFloorGrid(lv){ const w = M.grid[0].length, h = M.grid.length; const ch = lv > 0 ? ' ' : '#'; return Array.from({ length: h }, () => ch.repeat(w)); }
-function ensureFloor(lv){ if(lv === 1 && !M.up) M.up = { grid: newFloorGrid(1) }; if(lv === -1 && !M.down) M.down = { grid: newFloorGrid(-1) }; }
-const gridOf = lv => lv === 0 ? M.grid : lv === 1 ? (M.up && M.up.grid) : (M.down && M.down.grid);
+function ensureFloor(lv){ if(lv === 1 && !M.up) M.up = { grid: newFloorGrid(1) }; else if(lv === -1 && !M.down) M.down = { grid: newFloorGrid(-1) };
+  else if(Math.abs(lv) > 1 && !gridOf(lv)){ M.floors = M.floors || []; M.floors.push({ lv, grid: newFloorGrid(lv) }); } }
+const extraFl = lv => (M.floors || []).find(f => f.lv === lv);
+const allFloors = () => { const a = [0]; if(M.up) a.push(1); if(M.down) a.push(-1); for(const f of (M.floors || [])) a.push(f.lv); return a.sort((p, q) => q - p); };
+const gridOf = lv => lv === 0 ? M.grid : lv === 1 ? (M.up && M.up.grid) : lv === -1 ? (M.down && M.down.grid) : (extraFl(lv) || {}).grid;
 const GR = () => gridOf(FL);
 const hasFloor = lv => !!gridOf(lv);
 const W_ = () => M.grid[0].length, H_ = () => M.grid.length;
@@ -157,6 +164,7 @@ function setCell(x, z, c){ const g = GR(); const r = g[z]; g[z] = r.slice(0, x) 
 const onF = o => o && ((o.lv || 0) === FL);
 function stairCells(st){ const out = []; for(let i = 0; i < (st.len || 4); i++) out.push([st.x + st.dir[0] * i, st.z + st.dir[1] * i]); return out; }
 function stairAt(x, z){ for(let i = 0; i < (M.stairs || []).length; i++){ const st = M.stairs[i]; const lo = st.lv || 0; if(lo !== FL && lo + 1 !== FL) continue; if(stairCells(st).some(c => c[0] === x && c[1] === z)) return i; } return -1; }
+let PAINT_SKY = true;
 const isDoor = c => /^[A-Z]$/.test(c || '') && c !== 'W' && c !== 'C' && c !== 'M' && c !== 'S' && c !== 'O';
 const walk = c => c === '.';
 function wallSide(x, z){ for(const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]){ const c = at(x + dx, z + dz); if(c === '#' || c === undefined) return [dx, dz]; } return null; }
@@ -217,6 +225,8 @@ function apply(x, z, first){
   const paint = ch => { if(c === ch) return; setCell(x, z, ch); if(ch !== '.') clearThings(x, z); };
   switch(tool){
     case 'wall': paint('#'); break; case 'floor': paint('.'); break; case 'out': paint(' '); break; case 'crate': paint('C'); break;
+    case 'sky': { if(FL !== 0){ if(first) flash('Open sky is for the ground floor (a courtyard with no roof).'); return; } if(c !== '.' && c !== 'C'){ if(first) flash('Paint open sky over floor cells.'); return; }
+      if(!M.sky) M.sky = M.grid.map(r => '-'.repeat(r.length)); const r = M.sky[z]; const on = r[x] !== 'o'; if(first) PAINT_SKY = on; if(PAINT_SKY === on) M.sky[z] = r.slice(0, x) + (on ? 'o' : '-') + r.slice(x + 1); break; }
     case 'open': if(FL < 1){ if(first) flash('Open to below only works on an upper floor.'); return; } paint('O'); break;
     case 'win': paint('W'); break;
     case 'door': paint(doorSel); if(M.doors[doorSel] == null) M.doors[doorSel] = 1000; break;
@@ -279,6 +289,7 @@ function draw(){
     else if(c === 'O'){ ctx.fillStyle = '#0d0d10'; ctx.fillRect(X, Z, cs, cs); ctx.strokeStyle = '#555'; ctx.beginPath(); ctx.moveTo(X + 2, Z + 2); ctx.lineTo(X + cs - 2, Z + cs - 2); ctx.moveTo(X + cs - 2, Z + 2); ctx.lineTo(X + 2, Z + cs - 2); ctx.stroke(); }
     else if(isDoor(c)){ ctx.fillStyle = '#8a4a12'; ctx.fillRect(X, Z, cs, cs); ctx.fillStyle = '#fff'; ctx.font = `700 ${cs * .62}px Oswald`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(c, X + cs / 2, Z + cs / 2 + 1); }
     else { const r = R[z][x]; ctx.fillStyle = '#c9b48f'; ctx.fillRect(X, Z, cs, cs); if(r >= 0){ ctx.fillStyle = ROOMCOL[r % ROOMCOL.length] + '55'; ctx.fillRect(X, Z, cs, cs); }
+      if(FL === 0 && M.sky && M.sky[z] && M.sky[z][x] === 'o'){ ctx.fillStyle = 'rgba(40,120,50,.6)'; ctx.fillRect(X, Z, cs, cs); if((x + z) % 3 === 0){ ctx.fillStyle = '#cfe8ff'; ctx.font = `${cs * .45}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('☾', X + cs / 2, Z + cs / 2); } }
       if(c === 'C'){ ctx.fillStyle = '#7a5226'; ctx.fillRect(X + 2, Z + 2, cs - 4, cs - 4); ctx.strokeStyle = '#4a2e12'; ctx.strokeRect(X + 2.5, Z + 2.5, cs - 5, cs - 5); } }
   }
   for(const zp of (M.zips || [])){ const la = zp.a[2] != null ? zp.a[2] : (zp.lv || 0), lb = zp.b[2] != null ? zp.b[2] : (zp.lv || 0); if(la !== FL && lb !== FL) continue;
@@ -327,7 +338,8 @@ function checks(){
     if(cells.some(([x, z]) => atF(lo, x, z) !== '.')) add('bad', `Stairs on the ${FLNAME[lo]} are blocked: their 4 steps must stay floor.`);
     else if(atF(lo + 1, ex[0], ex[1]) !== '.') add('bad', `Stairs from the ${FLNAME[lo]} come out into a wall on the ${FLNAME[lo + 1]}: make the highlighted landing a floor cell.`);
     else add('ok', `Stairs: ${FLNAME[lo]} ↔ ${FLNAME[lo + 1]}.`); }
-  for(const lv of [1, -1]) if(hasFloor(lv) && !(M.stairs || []).some(st => (st.lv || 0) === (lv > 0 ? 0 : -1))) add('meh', `The ${FLNAME[lv]} has no stairs to it, so nobody can get there.`);
+  for(const lv of allFloors()) if(lv && !(M.stairs || []).some(st => (st.lv || 0) === (lv > 0 ? lv - 1 : lv))) add('meh', `The ${FLNAME[lv]} has no stairs to it, so nobody can get there.`);
+  for(const lv of allFloors()) if(lv && !hasFloor(lv > 0 ? lv - 1 : lv + 1)) add('bad', `The ${FLNAME[lv]} needs the floor next to it (${FLNAME[lv > 0 ? lv - 1 : lv + 1]}) too.`);
   if(bad.length) add('bad', `${bad.length} thing${bad.length === 1 ? ' is' : 's are'} sitting on a wall or crate; move ${bad.length === 1 ? 'it' : 'them'}.`);
   } finally { FL = keep; }
   $('#checks').innerHTML = out.join('');
@@ -343,16 +355,18 @@ function listMaps(){ const s = $('#mapSel'); s.innerHTML = Object.entries(maps).
 function load(k){ id = k; M = maps[k]; for(const f of ['doors', 'names', 'wallbuys', 'perks', 'box', 'barrels', 'bulbs']) if(!M[f]) M[f] = f === 'doors' || f === 'perks' ? {} : []; undo = [];
   $('#mName').value = M.name || ''; $('#mW').value = W_(); $('#mH').value = H_();
   for(const [el, f] of [['#oParts', 'parts'], ['#oUParts', 'upgParts'], ['#oEggs', 'eggs'], ['#oDogs', 'dogs']]) $(el).checked = M[f] !== false;
+  $('#oBrick').checked = !!M.brickWins; $('#oTheme').value = M.theme || '';
   $('#oSpecial').value = M.special || 'dogs';
   try{ localStorage.setItem('iz_maker_last', k); }catch(e){}
   if(!hasFloor(FL)) FL = 0; listMaps(); fit(); floorsUI(); draw(); checks(); doorsUI(); setTool(tool); }
 function newMap(m){ const k = 'm' + Date.now().toString(36); maps[k] = m; saveAll(); load(k); }
 function floorsUI(){ const el = $('#floors');
-  el.innerHTML = '<span class="small">Floor:</span>' + [1, 0, -1].map(lv => `<button data-f="${lv}" class="${lv === FL ? 'on' : ''}">${lv > 0 ? '⬆ ' : lv < 0 ? '⬇ ' : ''}${FLNAME[lv]}${lv && !hasFloor(lv) ? ' ＋' : ''}</button>`).join('')
-    + (FL ? `<button class="x warn" id="bDelFl">Remove ${FLNAME[FL]}</button>` : '');
+  const fl = allFloors(), top = Math.max(...fl), bot = Math.min(...fl), show = [top + 1, ...fl, bot - 1];
+  el.innerHTML = '<span class="small">Floor:</span>' + show.map(lv => `<button data-f="${lv}" class="${lv === FL ? 'on' : ''}">${lv > 0 ? '⬆ ' : lv < 0 ? '⬇ ' : ''}${FLNAME[lv]}${lv && !hasFloor(lv) ? ' ＋' : ''}</button>`).join('')
+    + (FL && (FL === top || FL === bot) ? `<button class="x warn" id="bDelFl">Remove ${FLNAME[FL]}</button>` : FL ? `<span class="small">(remove the floors ${FL > 0 ? 'above' : 'below'} first)</span>` : '');
   el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const lv = +b.dataset.f; if(lv && !hasFloor(lv)){ snapshot(); ensureFloor(lv); maps[id] = M; saveAll(); flash(lv > 0 ? 'Upstairs added: it starts as open sky. Paint walls and floor, then go back down and add 🪜 Stairs to reach it.' : 'Basement added: it starts as solid dirt. Paint the rooms, then add 🪜 Stairs from it up to the ground floor.'); } FL = lv; floorsUI(); draw(); checks(); });
   const d = $('#bDelFl'); if(d) d.onclick = () => { if(!confirm(`Remove the ${FLNAME[FL]} and everything on it?`)) return; snapshot(); const lv = FL;
-    if(lv > 0) delete M.up; else delete M.down; const off = o => o && (o.lv || 0) === lv;
+    if(lv === 1) delete M.up; else if(lv === -1) delete M.down; else M.floors = (M.floors || []).filter(f => f.lv !== lv); const off = o => o && (o.lv || 0) === lv;
     M.box = M.box.filter(o => !off(o)); M.wallbuys = M.wallbuys.filter(o => !off(o)); for(const k in M.perks) if(off(M.perks[k])) delete M.perks[k]; if(off(M.upg)) M.upg = null; if(off(M.power)) M.power = null; if(off(M.spawn)) M.spawn = null;
     M.barrels = M.barrels.filter(b => (b[3] || 0) !== lv); M.bulbs = M.bulbs.filter(b => (b[2] || 0) !== lv); M.names = M.names.filter(b => (b[3] || 0) !== lv);
     M.stairs = (M.stairs || []).filter(st => { const lo = st.lv || 0; return lo !== lv && lo + 1 !== lv; });
@@ -366,10 +380,12 @@ $('#bDel').onclick = () => { if(!confirm(`Delete "${M.name}"? This can't be undo
 $('#bPlay').onclick = () => { if(!checks() && !confirm('The checks found problems. Play anyway?')) return; maps[id] = M; saveAll(); location.href = './?map=' + encodeURIComponent(id); };
 $('#mName').oninput = e => { M.name = e.target.value.slice(0, 40); maps[id] = M; saveAll(); listMaps(); };
 for(const [el, f] of [['#oParts', 'parts'], ['#oUParts', 'upgParts'], ['#oEggs', 'eggs'], ['#oDogs', 'dogs']]) $(el).onchange = e => { M[f] = e.target.checked; commit(); };
+$('#oBrick').onchange = e => { snapshot(); M.brickWins = e.target.checked || undefined; commit(); };
+$('#oTheme').onchange = e => { snapshot(); M.theme = e.target.value || undefined; commit(); };
 $('#oSpecial').onchange = e => { if(e.target.value === 'dogs') delete M.special; else M.special = e.target.value; commit(); };
 $('#bResize').onclick = () => { const nw = Math.max(12, Math.min(48, +$('#mW').value | 0)), nh = Math.max(10, Math.min(32, +$('#mH').value | 0)); snapshot();
   const rs = (G, fillc) => { const g = []; for(let z = 0; z < nh; z++){ let r = ''; for(let x = 0; x < nw; x++) r += (z < G.length && x < G[0].length) ? G[z][x] : fillc; g.push(r); } return g; };
-  if(M.up) M.up.grid = rs(M.up.grid, ' '); if(M.down) M.down.grid = rs(M.down.grid, '#'); M.grid = rs(M.grid, '#');
+  if(M.up) M.up.grid = rs(M.up.grid, ' '); if(M.down) M.down.grid = rs(M.down.grid, '#'); for(const f of (M.floors || [])) f.grid = rs(f.grid, f.lv > 0 ? ' ' : '#'); if(M.sky) M.sky = rs(M.sky, '-'); M.grid = rs(M.grid, '#');
   if(M.stairs) M.stairs = M.stairs.filter(st => stairCells(st).concat([[st.x + st.dir[0] * 4, st.z + st.dir[1] * 4]]).every(([x, z]) => x >= 0 && z >= 0 && x < nw && z < nh));
   const inB = o => o && o.x < nw && o.z < nh; M.box = M.box.filter(inB); M.wallbuys = M.wallbuys.filter(inB); for(const k in M.perks) if(!inB(M.perks[k])) delete M.perks[k]; if(!inB(M.upg)) M.upg = null; if(!inB(M.power)) M.power = null; if(!inB(M.spawn)) M.spawn = null;
   M.barrels = M.barrels.filter(b => b[0] < nw && b[1] < nh); M.bulbs = M.bulbs.filter(b => b[0] < nw && b[1] < nh); M.names = M.names.filter(b => b[0] < nw && b[1] < nh); fit(); commit(); };

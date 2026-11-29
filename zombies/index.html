@@ -119,6 +119,10 @@ ol.lb li.me{background:rgba(200,0,0,.18);border-radius:6px}
 .mcard:hover{transform:translateY(-2px);border-color:rgba(255,120,120,.5)}
 .mcard.sel{border-color:#ff4b4b;background:rgba(190,20,20,.18);box-shadow:0 0 22px rgba(220,30,30,.35)}
 .mcard canvas{width:100%;aspect-ratio:16/10;border-radius:8px;background:#0b0b0d;display:block;image-rendering:pixelated}
+.mcard .ph{width:100%;aspect-ratio:16/10;border-radius:8px;background:#0b0b0d center/cover no-repeat;display:block;position:relative}
+.mcard{position:relative}.mcard .del{position:absolute;top:12px;right:12px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.3);color:#ff8a7a;font-size:14px;line-height:24px;text-align:center;cursor:pointer;z-index:2}
+.mcard .del:hover{background:#a01818;color:#fff}.mcard .ask{position:absolute;inset:8px;border-radius:8px;background:rgba(10,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;z-index:3;text-align:center;padding:8px;font-size:13px}
+.mcard .ask span{display:flex;gap:6px}.mcard .ask i{font-style:normal;cursor:pointer;padding:5px 12px;border-radius:6px;background:#333;font-weight:700}.mcard .ask i.y{background:#b01818}
 .mcard b{font-size:17px;letter-spacing:.04em;color:#f2ead8}
 .mcard small{font-size:12.5px;line-height:1.3;opacity:.75;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .mcard .tg{display:flex;gap:4px;flex-wrap:wrap}
@@ -132,7 +136,7 @@ ol.lb li.me{background:rgba(200,0,0,.18);border-radius:6px}
 .tabs button.on{background:rgba(190,20,20,.35);border-color:#ff4b4b}
 @media (max-width:860px){.mwrap{grid-template-columns:1fr}.lbp{position:static}.lbp ol.lb{max-height:40vh}}
 @media (max-height:520px){#menu.ov{padding:8px}.mainp{padding:8px 12px}#menu h1 br{display:none}#menu h1,body.touch #menu h1{font-size:30px;margin:0}#menu h1 span,body.touch #menu h1 span{font-size:38px}#menu .sub{display:none}
-  .msec{margin:4px 2px 4px;font-size:12px}.maps{grid-auto-columns:minmax(130px,1fr);gap:8px;padding-bottom:4px}.mcard{padding:6px;gap:2px}.mcard canvas{aspect-ratio:16/6.5}.mcard b{font-size:14px}.mcard small,.mcard .now{display:none}.mcard .tg i{font-size:9.5px}
+  .msec{margin:4px 2px 4px;font-size:12px}.maps{grid-auto-columns:minmax(130px,1fr);gap:8px;padding-bottom:4px}.mcard{padding:6px;gap:2px}.mcard canvas,.mcard .ph{aspect-ratio:16/6.5}.mcard b{font-size:14px}.mcard small,.mcard .now{display:none}.mcard .tg i{font-size:9.5px}
   .playrow{margin-top:4px}.playrow input{padding:6px}#menu button.big{font-size:22px;padding:6px}.tabs button{min-width:0;font-size:14px;padding:6px 8px}
   .mwrap{grid-template-columns:minmax(0,1fr) 210px;gap:10px}.lbp{padding:8px}.lbp h3{margin:2px 0 4px;font-size:14px}.lbp ol.lb{max-height:78vh;font-size:13px}.lbp ol.lb li small{display:none}}
 /* touch */
@@ -301,7 +305,7 @@ async function loadAssets(onProg){
   jobs.push(load('assets/morgue.glb').then(g => { ASSETS.ext = ASSETS.ext || {}; for(const o of [...g.scene.children]){ const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3());
       for(const ch of o.children) ch.position.sub(new THREE.Vector3(c.x - o.position.x, b.min.y - o.position.y, c.z - o.position.z)); if(o.isMesh) o.geometry.translate(o.position.x - c.x, o.position.y - b.min.y, o.position.z - c.z);
       o.position.set(0, 0, 0); o.traverse(m => { if(m.isMesh){ m.castShadow = m.receiveShadow = SHADOWS; if(m.material){ m.material.envMapIntensity = .5; if(m.material.emissive) m.material.emissiveIntensity = .2; if(o.name === 'mg_body') m.material.color.setRGB(.55, .52, .48); } } }); ASSETS.ext[o.name] = o; } }).catch(e => console.warn('morgue', e)).finally(tick));
-  if(LAB) jobs.push(load('assets/lab_props.glb').then(g => { ASSETS.lab = {}; for(const o of [...g.scene.children]){ o.traverse(m => { if(m.isMesh){ m.castShadow = m.receiveShadow = SHADOWS; if(m.material) m.material.envMapIntensity = .5; } }); ASSETS.lab[o.name] = o; } }).catch(e => console.warn('lab props', e)).finally(tick));
+  if(S_LAB) jobs.push(load('assets/lab_props.glb').then(g => { ASSETS.lab = {}; for(const o of [...g.scene.children]){ o.traverse(m => { if(m.isMesh){ m.castShadow = m.receiveShadow = SHADOWS; if(m.material) m.material.envMapIntensity = .5; } }); ASSETS.lab[o.name] = o; } }).catch(e => console.warn('lab props', e)).finally(tick));
   jobs.push(load('assets/props.glb').then(g => { ASSETS.props = {}; for(const o of [...g.scene.children]){ o.traverse(m => { if(m.isMesh){ m.castShadow = m.receiveShadow = SHADOWS; if(m.material){ m.material.envMapIntensity = .35; } } }); ASSETS.props[o.name] = o; } }).catch(e => console.warn('props', e)).finally(tick));
   jobs.push(load('assets/zombie/female.glb').then(g => { prepPrisoner(g); g.scene.traverse(o => { if(o.isMesh && o.material){ const m = o.material; if(/hair/i.test(m.name)){ m.transparent = false; m.alphaTest = .5; m.side = THREE.DoubleSide; } else { m.transparent = false; m.opacity = 1; } } }); ASSETS.female = g; }).catch(e => console.warn('female', e)).finally(tick));
   jobs.push(load('assets/zombie/rotter.glb').then(g => { prepPrisoner(g); g.scene.traverse(o => { if(o.isMesh && o.material && o.material.color) o.material.color.multiplyScalar(1.5); }); ASSETS.rotter = g; }).catch(e => console.warn('rotter', e)).finally(tick));
@@ -348,6 +352,8 @@ renderer.autoClear = false;
 renderer.setPixelRatio(BASE_PR);
 if(SHADOWS){ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
 const ASY = new URLSearchParams(location.search).get('map') === 'asylum'; // Hollow Pines Asylum
+// a Map Maker map can borrow a built-in map's look (walls, floors, props): its "theme"
+const CSTYLE = (() => { const id = new URLSearchParams(location.search).get('map'); if(!id || ['lab', 'camp', 'asylum'].includes(id)) return ''; try{ const m = JSON.parse(localStorage.getItem('iz_maps') || '{}')[id]; return (m && m.theme) || ''; }catch{ return ''; } })();
 const CAMP = new URLSearchParams(location.search).get('map') === 'camp'; // Ashwood Camp: the outdoor map
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x05070b);
 const FOGC = CAMP ? 0x111b2c : 0x06080c;
@@ -447,6 +453,7 @@ function textTex(lines, w, h, opt = {}){
 
 /* ================= materials ================= */
 const LAB = new URLSearchParams(location.search).get('map') === 'lab';
+const S_LAB = LAB || CSTYLE === 'lab', S_CAMP = CAMP || CSTYLE === 'camp', S_ASY = ASY || CSTYLE === 'asylum'; // looks only
 function mat(p){
   if(LQ){ const q = { ...p }; delete q.metalness; delete q.roughness; return new THREE.MeshLambertMaterial(q); }
   return new THREE.MeshStandardMaterial(p);
@@ -466,20 +473,20 @@ const M = {
 };
 TEX.floor.repeat.set(32*1.6/6.4, 22*1.6/6.4);
 { const TL = new THREE.TextureLoader(); const up = (t, mats, rep) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; for(const m of mats){ m.map = t; if(m.bumpMap) m.bumpMap = t; m.needsUpdate = true; } };
-  if(LAB){ // Black Site Lab: sci-fi panel walls + steel deck plates (Quaternius Sci-Fi MegaKit textures)
+  if(S_LAB){ // Black Site Lab: sci-fi panel walls + steel deck plates (Quaternius Sci-Fi MegaKit textures)
     TL.load('assets/tex/lab_floor.jpg', t => { t.repeat.set(1.6, 1.6); up(t, [M.floor]); M.floor.color.setScalar(.8); M.floor.roughness = .55; M.floor.metalness = .35; });
     TL.load('assets/tex/lab_wall.jpg', t => { up(t, [M.brick]); M.brick.color.setScalar(.85); M.brick.bumpScale = .6; M.brick.roughness = .5; M.brick.metalness = .3; });
     TL.load('assets/tex/lab_wall.jpg', t => { up(t, [M.stone]); M.stone.color.set(0x56606a); M.stone.bumpScale = .6; });
     TL.load('assets/tex/lab_wall.jpg', t => { up(t, [M.officeWall]); M.officeWall.color.setScalar(.75); });
     TL.load('assets/tex/lab_floor.jpg', t => { t.repeat.set(.8, .8); up(t, [M.woodFloor, M.baseFloor]); M.woodFloor.color.setScalar(.75); M.baseFloor.color.setScalar(.6); });
-  } else if(!CAMP) TL.load('assets/tex/floor_tile.jpg', t => { t.repeat.set(1.6, 1.6); up(t, [M.floor]); M.floor.color.setScalar(.62); });
+  } else if(!S_CAMP) TL.load('assets/tex/floor_tile.jpg', t => { t.repeat.set(1.6, 1.6); up(t, [M.floor]); M.floor.color.setScalar(.62); });
   // Foxtex (Foxhead): upstairs office panels + herringbone floor, basement stone slabs
-  if(!LAB && !ASY) TL.load('assets/tex/fox_office_wall.jpg', t => { t.repeat.set(1, 1.25); up(t, [M.officeWall]); M.officeWall.color.set(0xb0a490); });
-  if(!LAB && !ASY) TL.load('assets/tex/fox_wood_floor.jpg', t => { t.repeat.set(1, 1); up(t, [M.woodFloor]); M.woodFloor.color.set(0x8a7a68); });
-  if(!LAB && !ASY) TL.load('assets/tex/fox_base_floor.jpg', t => { t.repeat.set(1, 1); up(t, [M.baseFloor]); M.baseFloor.color.set(0x807a72); });
+  if(!S_LAB && !S_ASY) TL.load('assets/tex/fox_office_wall.jpg', t => { t.repeat.set(1, 1.25); up(t, [M.officeWall]); M.officeWall.color.set(0xb0a490); });
+  if(!S_LAB && !S_ASY) TL.load('assets/tex/fox_wood_floor.jpg', t => { t.repeat.set(1, 1); up(t, [M.woodFloor]); M.woodFloor.color.set(0x8a7a68); });
+  if(!S_LAB && !S_ASY) TL.load('assets/tex/fox_base_floor.jpg', t => { t.repeat.set(1, 1); up(t, [M.baseFloor]); M.baseFloor.color.set(0x807a72); });
   TL.load('assets/tex/planks.jpg', t => { up(t, [M.wood]); M.wood.color.set(0x9a8a78); });
-  if(CAMP){ TL.load('assets/tex/planks.jpg', t => { t.repeat.set(1, 1); up(t, [M.brick]); M.brick.color.set(0x8a7462); M.brick.bumpScale = 1; }); TL.load('assets/tex/fox_wood_floor.jpg', t => { t.repeat.set(1, 1); up(t, [M.floor]); M.floor.color.set(0x8a7a68); }); }
-  if(ASY){ // Hollow Pines Asylum: Poly Haven (CC0) - worn brick walls, peeling wallpaper upstairs, rough boards, steel plates below, mud outside
+  if(S_CAMP){ TL.load('assets/tex/planks.jpg', t => { t.repeat.set(1, 1); up(t, [M.brick]); M.brick.color.set(0x8a7462); M.brick.bumpScale = 1; }); TL.load('assets/tex/fox_wood_floor.jpg', t => { t.repeat.set(1, 1); up(t, [M.floor]); M.floor.color.set(0x8a7a68); }); }
+  if(S_ASY){ // Hollow Pines Asylum: Poly Haven (CC0) - worn brick walls, peeling wallpaper upstairs, rough boards, steel plates below, mud outside
     TL.load('assets/tex/ph_mixed_brick_wall.jpg', t => { t.repeat.set(1, 1); up(t, [M.brick]); M.brick.color.set(0xb8aca0); M.brick.bumpScale = 1.5; });
     TL.load('assets/tex/ph_mixed_brick_wall.jpg', t => { t.repeat.set(1, 1.2); up(t, [M.stone]); M.stone.color.set(0x7c7870); });
     TL.load('assets/tex/ph_decrepit_wallpaper.jpg', t => { t.repeat.set(1, 1.25); up(t, [M.officeWall]); M.officeWall.color.set(0xc4b8a8); });
@@ -487,8 +494,8 @@ TEX.floor.repeat.set(32*1.6/6.4, 22*1.6/6.4);
     TL.load('assets/tex/ph_metal_plate_02.jpg', t => { t.repeat.set(1, 1); up(t, [M.baseFloor]); M.baseFloor.color.set(0x7a7a78); M.baseFloor.roughness = .7; M.baseFloor.metalness = .25; });
     TL.load('assets/tex/ph_brown_mud_03.jpg', t => { t.repeat.set(30, 30); up(t, [M.dirt]); M.dirt.color.set(0xa09890); }); }
   TL.load('assets/tex/metal_rivet.jpg', t => { up(t, [M.metal]); M.metal.color.setScalar(.75); });
-  if(ASY) TL.load('assets/tex/ph_rusty_metal_04.jpg', t => { up(t, [M.metal]); M.metal.color.setScalar(.7); });
-  if(!LAB && !ASY) TL.load('assets/tex/stone_block.jpg', t => { t.repeat.set(1, 1.5); up(t, [M.stone]); M.stone.color.set(0x6e6a64); }); }
+  if(S_ASY) TL.load('assets/tex/ph_rusty_metal_04.jpg', t => { up(t, [M.metal]); M.metal.color.setScalar(.7); });
+  if(!S_LAB && !S_ASY) TL.load('assets/tex/stone_block.jpg', t => { t.repeat.set(1, 1.5); up(t, [M.stone]); M.stone.color.set(0x6e6a64); }); }
 TEX.dirt.repeat.set(30, 30); TEX.ceil.repeat.set(14, 10);
 
 /* ================= map ================= */
@@ -1403,7 +1410,8 @@ const W = {
   deathm:  { name: 'Death Machine', up: 'Death Machine', model: 'lmg', dmg: 320, head: 2, rpm: 1050, auto: true, mag: 999, res: 0, reload: 1, spread: .03, ads: .03, kick: .012, pierce: 3, egg: 1, tint: 0x8a8a90 },
   plasma:  { name: 'Plasma Pistol', up: 'Nova Cannon', model: 'plasma', dmg: 1100, head: 1, rpm: 220, auto: false, mag: 20, res: 160, reload: 2.4, spread: .01, ads: .004, kick: .04, proj: 1, splash: 2.3, box: .45 },
 };
-const WALL = { rifle: 500, smg: 1000, ar: 1400, shotgun: 1500, revolver: 1200, lmg: 2500, sniper: 2000 };
+const WALL = { rifle: 500, smg: 1000, ar: 1400, shotgun: 1500, revolver: 1200, lmg: 2500, sniper: 2000,
+  glock: 750, mac10: 1000, grease: 1100, suomi: 1300, deagle: 1250, famas: 1500, ak47: 1600, asval: 1800, flare: 1000 };
 function gs(g){ const d = W[g.k], u = g.up; return { d, name: u ? d.up : d.name, dmg: d.dmg * (u ? 2.2 : 1), mag: Math.round(d.mag * (u ? 1.5 : 1)), res: Math.round(d.res * (u ? 1.5 : 1)) }; }
 function newGun(k, up = false){ const g = { k, up, next: 0 }; const s = gs(g); g.mag = s.mag; g.res = s.res; return g; }
 
@@ -2763,13 +2771,13 @@ function tryUse(){ if(!curInter || P.down) return; curInter.it.use(); }
 const keys = {}; let mouseDown = false;
 const look = { dx: 0, dy: 0 };
 addEventListener('keydown', e => {
-  if(G_STATE !== 'play') return; if(e.repeat) return; keys[e.code] = true;
+  if(G_STATE !== 'play') return; if(e.repeat) return; if(INTRO > 0) return; keys[e.code] = true;
   if(e.code === 'KeyR') reload(); if(e.code === 'KeyF' || e.code === 'KeyE'){ useHeld = true; tryUse(); }
   if(e.code === 'KeyV' || e.code === 'KeyC') doKnife(); if(e.code === 'KeyG') throwNade();
   if(e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'KeyQ') swapGun();
 });
 addEventListener('keyup', e => { keys[e.code] = false; if(e.code === 'KeyF' || e.code === 'KeyE') useHeld = false; });
-canvas.addEventListener('mousedown', e => { if(isTouch || G_STATE !== 'play') return; if(document.pointerLockElement !== canvas){ lockPtr(); return; } if(e.button === 0){ P.firing = true; } if(e.button === 2) P.adsHeld = true; if(e.button === 3 || e.button === 4) doKnife(); });
+canvas.addEventListener('mousedown', e => { if(isTouch || G_STATE !== 'play') return; if(document.pointerLockElement !== canvas){ lockPtr(); return; } if(INTRO > 0) return; if(e.button === 0){ P.firing = true; } if(e.button === 2) P.adsHeld = true; if(e.button === 3 || e.button === 4) doKnife(); });
 addEventListener('mouseup', e => { if(e.button === 0){ P.firing = false; P.semi = false; } if(e.button === 2) P.adsHeld = false; });
 addEventListener('mousemove', e => { if(document.pointerLockElement === canvas && G_STATE === 'play'){ const s = .0022 * opts.sens * (P.ads > .5 ? (gs(P.guns[P.gi] || { k: 'pistol' }).d.scope ? .35 : .7) : 1); P.yaw -= e.movementX * s; P.pitch -= e.movementY * s; } });
 addEventListener('wheel', e => { if(G_STATE === 'play') swapGun(); });
@@ -2801,7 +2809,7 @@ if(isTouch){
 document.addEventListener('touchmove', e => { if(G_STATE === 'play') e.preventDefault(); }, { passive: false });
 
 /* ================= game flow ================= */
-let G_STATE = 'menu', now = 0, PICK = null; // PICK: the map chosen on the title screen
+let G_STATE = 'menu', now = 0, PICK = null, INTRO = 0; // INTRO: seconds left of the opening teleport (no moving, no zombies) // PICK: the map chosen on the title screen
 const CURMAP = (new URLSearchParams(location.search).get('map')) || '';
 function startGame(){
   audio(); startAmbient(); resetJoy();
@@ -2815,6 +2823,47 @@ function startGame(){
   const SP = MAPD.spawn || { x: 1, z: 1 }; P.pos.copy(wpos(SP.x, SP.z)); P.yaw = SP.yaw != null ? SP.yaw : Math.PI;
   if(!POWER && !power){ power = true; setBulbColors(); perkSigns(); hemi.intensity = .9; } P.pitch = 0; P.hp = 100;
   G_STATE = 'play'; STATS.start = Date.now(); RS.breakT = 2.5; RS.round = 0; drawRound(0, false); $('#round').innerHTML = '';
+  startIntro();
+}
+// Opening (like Black Ops' teleport in): 5 s frozen in a crackle of blue electricity while shaders compile and models warm up
+function startIntro(){
+  INTRO = 5; RS.breakT = 5 + 2.5; P.firing = false; P.adsHeld = false;
+  let cv = $('#tele'); if(!cv){ cv = document.createElement('canvas'); cv.id = 'tele'; cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;mix-blend-mode:screen'; document.body.appendChild(cv); }
+  cv.style.display = 'block'; cv.width = Math.max(320, innerWidth >> 1); cv.height = Math.max(180, innerHeight >> 1);
+  // warm up: compile every material in the scene now, while the screen is busy anyway
+  try{ renderer.compile(scene, camera); }catch{}
+  teleSnd();
+}
+function teleSnd(){ const ac = audio(); if(!ac || !MG) return; const t = ac.currentTime;
+  // a rising electric whine, a crackle of static, then a bass thump as you "land"
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(900, t + 3.6); o.frequency.exponentialRampToValueAtTime(60, t + 4.6);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + .3); g.gain.linearRampToValueAtTime(.12, t + 3.5); g.gain.exponentialRampToValueAtTime(.001, t + 4.8);
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = .8; o.connect(bp); bp.connect(g); g.connect(MG); o.start(t); o.stop(t + 5);
+  if(NB){ const n = ac.createBufferSource(), ng = ac.createGain(), hp = ac.createBiquadFilter(); n.buffer = NB; n.loop = true; hp.type = 'highpass'; hp.frequency.value = 2500;
+    ng.gain.setValueAtTime(0, t); for(let k = 0; k < 40; k++){ const tt = t + .1 + k * .11; ng.gain.setValueAtTime(Math.random() < .5 ? .0 : .05 + Math.random() * .08, tt); } ng.gain.linearRampToValueAtTime(0, t + 4.9);
+    n.connect(hp); hp.connect(ng); ng.connect(MG); n.start(t); n.stop(t + 5); }
+  const b = ac.createOscillator(), bg = ac.createGain(); b.type = 'sine'; b.frequency.setValueAtTime(110, t + 4.55); b.frequency.exponentialRampToValueAtTime(35, t + 5.2);
+  bg.gain.setValueAtTime(0, t); bg.gain.setValueAtTime(.0001, t + 4.55); bg.gain.exponentialRampToValueAtTime(.5, t + 4.6); bg.gain.exponentialRampToValueAtTime(.001, t + 5.4); b.connect(bg); bg.connect(MG); b.start(t); b.stop(t + 5.5);
+}
+function bolt(x, ctx, x0, y0, x1, y1, w, depth){ // jagged lightning between two points
+  const pts = [[x0, y0]], n = 10; for(let i = 1; i < n; i++){ const k = i / n; pts.push([x0 + (x1 - x0) * k + (Math.random() - .5) * 60, y0 + (y1 - y0) * k + (Math.random() - .5) * 60]); } pts.push([x1, y1]);
+  ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for(const p of pts) ctx.lineTo(p[0], p[1]); ctx.stroke();
+  if(depth > 0 && Math.random() < .6){ const p = pts[2 + Math.floor(Math.random() * 6)]; bolt(x, ctx, p[0], p[1], p[0] + (Math.random() - .5) * 220, p[1] + (Math.random() - .5) * 220, w * .5, depth - 1); } }
+function updIntro(dt){
+  if(INTRO <= 0) return; INTRO -= dt; const cv = $('#tele'); if(!cv) return; const ctx = cv.getContext('2d'), Wc = cv.width, Hc = cv.height, t = 5 - INTRO;
+  for(const k in keys) keys[k] = false; P.firing = false; P.adsHeld = false; resetJoy();
+  ctx.clearRect(0, 0, Wc, Hc);
+  // white-out at the start, a blue haze that pulses, then it clears as you land
+  const haze = t < .6 ? 1 - t / .6 * .4 : t < 4.2 ? .45 + Math.sin(t * 23) * .08 + (Math.random() < .08 ? .3 : 0) : Math.max(0, .45 * (1 - (t - 4.2) / .8));
+  const g = ctx.createRadialGradient(Wc / 2, Hc / 2, Hc * .1, Wc / 2, Hc / 2, Hc * .9);
+  g.addColorStop(0, `rgba(${t < .6 ? 255 : 120},${t < .6 ? 255 : 170},255,${haze * (t < .6 ? 1 : .35)})`); g.addColorStop(1, `rgba(40,90,255,${haze})`); ctx.fillStyle = g; ctx.fillRect(0, 0, Wc, Hc);
+  if(t > .3 && t < 4.6){ ctx.strokeStyle = 'rgba(190,225,255,.95)'; ctx.shadowColor = '#5aa8ff'; ctx.shadowBlur = 14; const nB = 2 + Math.floor(Math.random() * 3);
+    for(let i = 0; i < nB; i++){ const e = Math.floor(Math.random() * 4), a = [Math.random() * Wc, Math.random() * Hc]; const s0 = e === 0 ? [a[0], 0] : e === 1 ? [Wc, a[1]] : e === 2 ? [a[0], Hc] : [0, a[1]];
+      bolt(0, ctx, s0[0], s0[1], Wc / 2 + (Math.random() - .5) * Wc * .5, Hc / 2 + (Math.random() - .5) * Hc * .5, 2.5, 2); } ctx.shadowBlur = 0;
+    // static lines
+    ctx.fillStyle = 'rgba(200,230,255,.08)'; for(let y = 0; y < Hc; y += 3) if(Math.random() < .3) ctx.fillRect(0, y, Wc, 1); }
+  P.shake = Math.max(P.shake || 0, t < 4.5 ? .05 : 0);
+  if(INTRO <= 0){ cv.style.display = 'none'; P.shake = .35; msg('Survive.'); }
 }
 function startRound(r){
   RS.lastSting = false; if(r > 1) setTimeout(() => sfx(isDogRound(r) ? 'st_special' : 'st_round', .45), 300);
@@ -2831,17 +2880,22 @@ function resume(){ resetJoy(); $('#pause').classList.add('hidden'); G_STATE = 'p
   let all = {}; try{ all = JSON.parse(localStorage.getItem('iz_maps') || '{}'); }catch(e){}
   const esc = t => String(t || 'Untitled').replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;');
   const list = [
-    { id: '', m: stockMap, d: 'Bunker rooms, offices upstairs and a boiler room below. Power, Pack-a-Punch and an Easter egg.', tg: ['INDOOR', '3 FLOORS'] },
-    { id: 'lab', m: labMap, d: 'Black site with specimen tanks, a catwalk, Argus rounds and its own boss Easter egg.', tg: ['INDOOR', 'BOSSES'] },
-    { id: 'camp', m: campMap, d: 'Out in the pines at night: a gas station, an old barn, a chapel and the ranger station.', tg: ['OUTDOOR'] },
-    { id: 'asylum', m: asylumMap, d: 'An old hospital around a big open courtyard: a 5-storey tower, two floors underground, bricked-up windows.', tg: ['7 FLOORS', 'NEW'] },
-    ...Object.entries(all).map(([k, m]) => ({ id: k, m: () => m, d: 'Made in the Map Maker', tg: ['CUSTOM'] })) ];
+    { id: '', ph: 'outpost', m: stockMap, d: 'Bunker rooms, offices upstairs and a boiler room below. Power, Pack-a-Punch and an Easter egg.', tg: ['INDOOR', '3 FLOORS'] },
+    { id: 'lab', ph: 'lab', m: labMap, d: 'Black site with specimen tanks, a catwalk, Argus rounds and its own boss Easter egg.', tg: ['INDOOR', 'BOSSES'] },
+    { id: 'camp', ph: 'camp', m: campMap, d: 'Out in the pines at night: a gas station, an old barn, a chapel and the ranger station.', tg: ['OUTDOOR'] },
+    { id: 'asylum', ph: 'asylum', m: asylumMap, d: 'An old hospital around a big open courtyard: a 5-storey tower, two floors underground, bricked-up windows.', tg: ['7 FLOORS', 'NEW'] },
+    ...Object.entries(all).map(([k, m]) => ({ id: k, m: () => m, d: 'Made in the Map Maker', tg: ['CUSTOM'], own: true })) ];
   const cur = (CUSTOM || LAB || CAMP || ASY) && MAP_ID ? MAP_ID : ''; PICK = cur;
   const box = $('#maps');
   for(const L of list){ let M0; try{ M0 = L.m(); }catch(e){ continue; }
     const b = document.createElement('button'); b.className = 'mcard' + (L.id === cur ? ' sel' : '');
-    b.innerHTML = `<canvas width="160" height="100"></canvas><b>${esc(M0.name)}</b><small>${esc(L.d)}</small><span class="tg">${L.tg.map(t => `<i>${t}</i>`).join('')}</span>${L.id === cur ? '<span class="now">▶ SELECTED</span>' : ''}`;
-    box.appendChild(b); drawMapThumb(b.querySelector('canvas'), M0);
+    b.innerHTML = (L.ph ? `<span class="ph" style="background-image:url(assets/maps/${L.ph}.jpg)"></span>` : `<canvas width="160" height="100"></canvas>`) + (L.own ? '<span class="del" title="Delete this map">✖</span>' : '') + `<b>${esc(M0.name)}</b><small>${esc(L.d)}</small><span class="tg">${L.tg.map(t => `<i>${t}</i>`).join('')}</span>${L.id === cur ? '<span class="now">▶ SELECTED</span>' : ''}`;
+    box.appendChild(b); if(!L.ph) drawMapThumb(b.querySelector('canvas'), M0);
+    const del = b.querySelector('.del'); if(del) del.onclick = ev => { ev.stopPropagation(); if(b.querySelector('.ask')) return;
+      const a = document.createElement('div'); a.className = 'ask'; a.innerHTML = `Delete <b>${esc(M0.name)}</b>?<br><small>This can't be undone.</small><span><i class="y">Delete</i><i class="n">Keep</i></span>`; b.appendChild(a);
+      a.onclick = e2 => e2.stopPropagation(); a.querySelector('.n').onclick = e2 => { e2.stopPropagation(); a.remove(); };
+      a.querySelector('.y').onclick = e2 => { e2.stopPropagation(); try{ const allm = JSON.parse(localStorage.getItem('iz_maps') || '{}'); delete allm[L.id]; localStorage.setItem('iz_maps', JSON.stringify(allm)); }catch{}
+        if(L.id === CURMAP){ location.href = './'; return; } if(PICK === L.id){ PICK = cur; const first = box.querySelector('.mcard'); } b.remove(); }; };
     b.onclick = () => { PICK = L.id; for(const c of box.children){ c.classList.remove('sel'); const n = c.querySelector('.now'); if(n) n.remove(); } b.classList.add('sel'); b.insertAdjacentHTML('beforeend', '<span class="now">▶ SELECTED</span>'); };
     if(L.id === cur) setTimeout(() => b.scrollIntoView({ inline: 'center', block: 'nearest' }), 50); }
   function drawMapThumb(cv, M0){ const g = M0.grid, H = g.length, Wd = g[0].length, x = cv.getContext('2d'); const sc = Math.min(cv.width / Wd, cv.height / H), ox = (cv.width - Wd * sc) / 2, oy = (cv.height - H * sc) / 2;
@@ -2885,6 +2939,7 @@ async function loadLB(sel, me, myRound){
 /* ================= main update ================= */
 let heartT = 0, regenOK = true;
 function update(dt){
+  if(INTRO > 0) updIntro(dt);
   // ----- look -----
   if(isTouch){
     const s = .0048 * opts.sens * (P.ads > .5 ? (P.guns[P.gi] && W[P.guns[P.gi].k].scope ? .35 : .65) : 1);
