@@ -110,7 +110,7 @@ const HINTS = {
   crate: 'Crates block walking but you can shoot over them.', open: 'Upper floors only: paint an opening over a room below to make it two storeys tall (a balcony gets railings automatically). Great with a zip line down.', spawn: 'Where you start. That room is open from the start.', box: 'Mystery box spots (it moves between them). Put them against a wall.',
   perk: 'Pick a perk, then tap a floor cell against a wall.', buy: 'Pick a gun, then tap a floor cell next to a wall; the chalk drawing goes on that wall.', upg: 'The Upgrade machine (one per map).',
   power: 'Power switch: tap a floor cell next to a wall.', barrel: 'A plain barrel.', fire: 'A burning barrel (lights the room).', light: 'Ceiling lights. If you place none, lights are added for you.',
-  name: 'Tap a room to name it.', zip: 'Tap where the zip line starts, then switch floors if you like and tap where it ends. Best use: from a balcony down into a two-storey room (paint "Open to below" between them). Needs power in game, costs 250 to ride.', portal: 'Tap the first pad, then switch floors if you like and tap the second pad. Great for reaching Pack-a-Punch. Needs power.', stairs: 'On the lower floor, pick a direction, then tap where the bottom step goes. 4 steps go up that way; the floor above gets a hole and a landing.', rotate: 'Tap a perk, box, Upgrade machine or wall buy to turn it.', erase: 'Tap a placed thing to remove it.', move: 'Drag to scroll the map (phone).'
+  name: 'Tap a room to name it.', zip: 'Tap where the zip line starts, then switch floors if you like and tap where it ends. Best use: from a balcony down into a two-storey room (paint "Open to below" between them). Needs power in game, costs 250 to ride.', portal: 'Tap the first pad, then switch floors if you like and tap the second pad. Great for reaching Pack-a-Punch. Needs power.', stairs: 'On the lower floor, pick a direction, then tap where the bottom step goes. 4 steps go up that way; the floor above gets a hole and a landing.', rotate: 'Tap a box, perk, wall buy, Upgrade, power switch, start point or stairs to turn it a quarter turn. ', _r: 'Tap a perk, box, Upgrade machine or wall buy to turn it.', erase: 'Tap a placed thing to remove it.', move: 'Drag to scroll the map (phone).'
 };
 let maps = {}; try{ maps = JSON.parse(localStorage.getItem(LSK) || '{}'); }catch(e){ maps = {}; }
 let id = null, M = null, tool = 'wall', perkSel = 'revive', gunSel = 'rifle', doorSel = 'A', cs = 22, undo = [];
@@ -246,7 +246,10 @@ function place(x, z, c){
   else if(T === 'light'){ if(c === '#' || c === ' ') return flash('Lights go over a room.'); const i = M.bulbs.findIndex(b => (b[2] || 0) === FL && Math.floor(b[0]) === x && Math.floor(b[1]) === z); if(i >= 0) M.bulbs.splice(i, 1); else M.bulbs.push(FL ? [x + .5, z + .5, FL] : [x + .5, z + .5]); }
   else if(T === 'name'){ if(c !== '.') return flash('Tap a floor cell inside the room.'); const { R } = rooms(); const r = R[z][x]; const old = M.names.find(n => (n[3] || 0) === FL && R[n[1]] && R[n[1]][n[0]] === r); const nm = prompt('Room name:', old ? old[2] : ''); if(nm == null) return; M.names = M.names.filter(n => !((n[3] || 0) === FL && R[n[1]] && R[n[1]][n[0]] === r)); if(nm.trim()) M.names.push(FL ? [x, z, nm.trim().slice(0, 24), FL] : [x, z, nm.trim().slice(0, 24)]); }
   else if(T === 'rotate'){ const dirs = [[0,1],[1,0],[0,-1],[-1,0]]; const turn = f => dirs[(dirs.findIndex(d => d[0] === f[0] && d[1] === f[1]) + 1) % 4];
-    for(const [k, i] of thingsAt(x, z)){ if(k === 'box') M.box[i].face = turn(M.box[i].face || [0, 1]); if(k === 'perk') M.perks[i].face = turn(M.perks[i].face || [0, 1]); if(k === 'upg') M.upg.face = turn(M.upg.face || [0, 1]); if(k === 'spawn') M.spawn.yaw = ((M.spawn.yaw || 0) + Math.PI / 2) % (Math.PI * 2);
+    const th = thingsAt(x, z); if(!th.length) return flash('Nothing to turn here. Tap a box, perk, wall buy, Upgrade, power switch, start point or stairs.');
+    if(th.some(([k]) => k === 'stairs')){ turnStairs(th.find(([k]) => k === 'stairs')[1]); return; }
+    if(!th.some(([k]) => ['box', 'perk', 'upg', 'spawn', 'buy', 'power'].includes(k))) return flash('That one has no direction to turn.');
+    for(const [k, i] of th){ if(k === 'box') M.box[i].face = turn(M.box[i].face || [0, 1]); if(k === 'perk') M.perks[i].face = turn(M.perks[i].face || [0, 1]); if(k === 'upg') M.upg.face = turn(M.upg.face || [0, 1]); if(k === 'spawn') M.spawn.yaw = ((M.spawn.yaw || 0) + Math.PI / 2) % (Math.PI * 2);
       if(k === 'buy'){ const b = M.wallbuys[i]; const opts = dirs.filter(([dx, dz]) => { const cc = at(x + dx, z + dz); return cc === '#' || cc === undefined; }); if(opts.length){ const j = opts.findIndex(d => d[0] === b.dx && d[1] === b.dz); [b.dx, b.dz] = opts[(j + 1) % opts.length]; } }
       if(k === 'power'){ const opts = dirs.filter(([dx, dz]) => { const cc = at(x + dx, z + dz); return cc === '#' || cc === undefined; }); if(opts.length){ const j = opts.findIndex(d => d[0] === M.power.wall[0] && d[1] === M.power.wall[1]); M.power.wall = opts[(j + 1) % opts.length]; } } } }
   else if(T === 'zip' || T === 'portal'){
@@ -259,7 +262,6 @@ function place(x, z, c){
     PEND = null;
   }
   else if(T === 'stairs'){
-    if(FL === 1) return flash('Stairs are placed on the lower floor. Go to the Ground floor (or Basement) and tap where the bottom step goes.');
     const d = STDIR[stDir], cells = []; for(let i = 0; i < 4; i++) cells.push([x + d[0] * i, z + d[1] * i]);
     const ex = [x + d[0] * 4, z + d[1] * 4];
     if(cells.some(([a, b]) => at(a, b) !== '.') ) return flash('Stairs need 4 floor cells in a row (in the arrow direction).');
@@ -271,6 +273,23 @@ function place(x, z, c){
     flash(`Stairs placed. They come out on the ${FLNAME[FL + 1]} at the highlighted landing.`);
   }
   else if(T === 'erase'){ const th = thingsAt(x, z); if(!th.length) return; const [k, i] = th[0]; removeThing(k, i); }
+}
+// Turn stairs a quarter turn clockwise around their bottom step (tries each direction until one fits)
+function turnStairs(i){
+  const st = M.stairs[i], lo = st.lv || 0, order = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const cur = order.findIndex(d => d[0] === st.dir[0] && d[1] === st.dir[1]), len = st.len || 4;
+  const oldEx = [st.x + st.dir[0] * len, st.z + st.dir[1] * len];
+  const setOn = (lv, x, z, c) => { const g = gridOf(lv); if(!g || !g[z]) return; const r = g[z]; g[z] = r.slice(0, x) + c + r.slice(x + 1); };
+  // free the old top: the wall at the top of the old stairs becomes floor again while we look for room
+  if(atF(lo, oldEx[0], oldEx[1]) === '#') setOn(lo, oldEx[0], oldEx[1], '.');
+  for(let k = 1; k <= 3; k++){ const d = order[(cur + k) % 4]; const cells = []; for(let j = 0; j < len; j++) cells.push([st.x + d[0] * j, st.z + d[1] * j]);
+    const ex = [st.x + d[0] * len, st.z + d[1] * len];
+    if(cells.some(([a, b]) => atF(lo, a, b) !== '.' && !(a === oldEx[0] && b === oldEx[1]))) continue;
+    if(atF(lo, ex[0], ex[1]) === undefined || atF(lo + 1, ex[0], ex[1]) === undefined) continue;
+    st.dir = d; setOn(lo, ex[0], ex[1], '#'); if(atF(lo + 1, ex[0], ex[1]) !== '.') setOn(lo + 1, ex[0], ex[1], '.');
+    return flash(`Stairs turned: they now go up toward ${d[0] > 0 ? 'the right →' : d[0] < 0 ? 'the left ←' : d[1] > 0 ? 'the bottom ↓' : 'the top ↑'}.`); }
+  if(atF(lo, oldEx[0], oldEx[1]) === '.') setOn(lo, oldEx[0], oldEx[1], '#'); // nothing fit: put it back
+  flash('No room to turn these stairs: they need 4 floor cells in a row plus a landing. Clear some space or move them.');
 }
 let flashT = 0; function flash(t){ $('#hint').innerHTML = `<span class="bad">${t}</span>`; clearTimeout(flashT); flashT = setTimeout(() => $('#hint').textContent = HINTS[tool] || '', 2600); }
 // ---------- drawing ----------
