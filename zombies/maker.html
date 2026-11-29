@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Iitsty Zombies · Map Maker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Oswald:wght@400;600;700&display=swap" rel="stylesheet">
@@ -31,6 +31,7 @@ input[type=text]{min-width:0}
 .tools .lbl{font-size:11px;color:var(--dim);align-self:center;padding:0 2px;text-transform:uppercase;letter-spacing:1px}
 #gridBox{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#050506;max-height:72vh;position:relative}
 #gridBox.move canvas{touch-action:auto;cursor:grab}
+html,body{touch-action:manipulation}
 canvas{display:block;touch-action:none;cursor:crosshair}
 .side{display:flex;flex-direction:column;gap:10px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
@@ -46,6 +47,11 @@ textarea{width:100%;min-height:90px;background:#0e0e11;color:var(--fg);border:1p
 #floors button.on{background:#ffd84a;color:#111;font-weight:700}
 #floors .x{padding:2px 8px;font-size:12px}
 </style>
+<script>/* no zoom: double-tap and pinch are blocked everywhere (the browser's own "force zoom" setting ignores the viewport tag) */
+(()=>{let t=0;const ok=e=>/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'');
+addEventListener('touchend',e=>{if(ok(e))return;const n=Date.now();if(n-t<350)e.preventDefault();t=n;},{passive:false});
+addEventListener('touchstart',e=>{if(e.touches.length>1&&!ok(e))e.preventDefault();},{passive:false});
+for(const k of ['gesturestart','gesturechange','gestureend','dblclick'])addEventListener(k,e=>{if(!ok(e))e.preventDefault();},{passive:false});})();</script>
 </head>
 <body>
 <div class="top">

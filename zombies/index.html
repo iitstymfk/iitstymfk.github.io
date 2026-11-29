@@ -172,6 +172,11 @@ body.touch #prompt{top:58%;font-size:16px}
 body.touch #ann{font-size:40px}
 body.touch h1{font-size:46px}body.touch h1 span{font-size:60px}
 </style>
+<script>/* no zoom: double-tap and pinch are blocked everywhere (the browser's own "force zoom" setting ignores the viewport tag) */
+(()=>{let t=0;const ok=e=>/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'');
+addEventListener('touchend',e=>{if(ok(e))return;const n=Date.now();if(n-t<350)e.preventDefault();t=n;},{passive:false});
+addEventListener('touchstart',e=>{if(e.touches.length>1&&!ok(e))e.preventDefault();},{passive:false});
+for(const k of ['gesturestart','gesturechange','gestureend','dblclick'])addEventListener(k,e=>{if(!ok(e))e.preventDefault();},{passive:false});})();</script>
 </head>
 <body>
 <canvas id="c"></canvas>
