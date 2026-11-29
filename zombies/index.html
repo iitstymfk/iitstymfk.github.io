@@ -247,14 +247,15 @@ body.touch h1{font-size:46px}body.touch h1 span{font-size:60px}
 <div id="rotate">📱↻<br>Turn your phone sideways to play</div>
 <div id="load">Loading…</div>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script>
+/* WebGPU mode (?gpu=1): a newer three.js with its WebGPU renderer. Only used where the browser really has WebGPU; anywhere else (or ?gpu=0) the normal WebGL game loads. */
+window.GPU = (() => { try{ const q = /[?&]gpu=(\d)/.exec(location.search); const on = q ? q[1] === '1' : localStorage.getItem('iz_gpu') === '1'; return !!(on && navigator.gpu); }catch{ return false; } })();
+{ const B = 'https://cdn.jsdelivr.net/npm/three@' + (GPU ? '0.183.2' : '0.160.0') + '/', im = document.createElement('script'); im.type = 'importmap';
+  im.textContent = JSON.stringify({ imports: GPU ? { three: B + 'build/three.webgpu.js', 'three/webgpu': B + 'build/three.webgpu.js', 'three/tsl': B + 'build/three.tsl.js', 'three/addons/': B + 'examples/jsm/' } : { three: B + 'build/three.module.js', 'three/addons/': B + 'examples/jsm/' } });
+  document.head.appendChild(im); }
+</script>
 <script type="module">
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -345,7 +346,13 @@ function disposeTree(o){ o.traverse(c => { if(c.geometry) c.geometry.dispose(); 
 
 /* ================= renderer ================= */
 const canvas = $('#c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LQ, powerPreference: 'high-performance' });
+const GPU = !!window.GPU;
+const renderer = GPU ? new THREE.WebGPURenderer({ canvas, antialias: !LQ, powerPreference: 'high-performance' }) : new THREE.WebGLRenderer({ canvas, antialias: !LQ, powerPreference: 'high-performance' });
+if(GPU){
+  let ok = false; try{ await renderer.init(); ok = !!(renderer.backend && renderer.backend.isWebGPUBackend); }catch(e){ console.warn('WebGPU init failed', e); }
+  if(!ok){ try{ localStorage.removeItem('iz_gpu'); }catch{} const u = new URL(location.href); u.searchParams.set('gpu', '0'); location.replace(u.toString()); await new Promise(() => {}); }
+  renderer.setClearColor(0x000000, 0);
+}
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.4;
 renderer.autoClear = false;
@@ -361,12 +368,36 @@ scene.fog = new THREE.FogExp2(FOGC, CAMP ? 0.036 : 0.055); if(CAMP) scene.backgr
 const camera = new THREE.PerspectiveCamera(78, 1, 0.05, 140); camera.rotation.order = 'YXZ'; scene.add(camera); camera.userData.keep = true; const camL = new THREE.Vector3();
 const vmScene = new THREE.Scene(); const vmCam = new THREE.PerspectiveCamera(55, 1, 0.01, 10);
 const vmHemi = new THREE.HemisphereLight(0xc8d0ff, 0x2a1c12, .8); vmScene.add(vmHemi);
-vmScene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+try{ vmScene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture; }catch(e){ console.warn('env map', e); }
 const vmDir = new THREE.DirectionalLight(0xffe2b8, 1.8); vmDir.position.set(1, 2, 1.5); vmScene.add(vmDir);
 const vmFlash = new THREE.PointLight(0xffb060, 0, 3, 2); vmFlash.position.set(0.15, -0.05, -0.7); vmScene.add(vmFlash);
 let composer = null, bloomPass = null, gradePass = null, vmPass = null;
 function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = vmCam.aspect = w / h; camera.updateProjectionMatrix(); vmCam.updateProjectionMatrix(); if(composer){ composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); } }
-if(POST){
+if(POST && GPU){
+  const { pass, uniform, vec2, vec3, vec4, float, mix, screenUV, dot, smoothstep, clamp, fract, sin, renderOutput } = await import('three/tsl');
+  const { bloom } = await import('three/addons/tsl/display/BloomNode.js');
+  const uTime = uniform(0), uHurt = uniform(0), uVm = uniform(1);
+  const sp = pass(scene, camera), vp = pass(vmScene, vmCam), sT = sp.getTextureNode('output'), vT = vp.getTextureNode('output');
+  const rp = new THREE.RenderPipeline(renderer); rp.outputColorTransform = false;
+  const comp = u => { const v = vT.sample(u); return mix(sT.sample(u).rgb, v.rgb, v.a.mul(uVm)); };
+  const build = withBloom => {
+    const d = screenUV.sub(.5), r = dot(d, d), ca = r.mul(.006).add(.0012);
+    const base = vec3(comp(screenUV.add(d.mul(ca))).r, comp(screenUV).g, comp(screenUV.sub(d.mul(ca))).b);
+    const hdr = withBloom ? base.add(bloom(vec4(base, 1), .65, .5, .93).rgb) : base;
+    let c = renderOutput(vec4(hdr, 1)).rgb; const l = dot(c, vec3(.299, .587, .114));
+    c = mix(c, c.mul(vec3(.9, 1, 1.08)), l.oneMinus().mul(.4)); c = mix(c, c.mul(vec3(1.07, 1, .9)), l.mul(.3));
+    c = c.sub(.5).mul(1.07).add(.5); c = c.mul(float(1).sub(r.mul(1.15)));
+    c = mix(c, vec3(l.mul(1.2), l.mul(.25), l.mul(.2)), uHurt.mul(.55).mul(smoothstep(.05, .45, r)));
+    const n = fract(sin(dot(screenUV.mul(uTime.add(1.7)), vec2(12.9898, 78.233))).mul(43758.5453)); c = c.add(n.sub(.5).mul(.045));
+    return vec4(clamp(c, 0, 1), 1); };
+  let bl = true; rp.outputNode = build(true);
+  composer = { render(){ rp.render(); }, setPixelRatio(){}, setSize(){} };
+  vmPass = { set enabled(v){ uVm.value = v ? 1 : 0; }, get enabled(){ return uVm.value > 0; } };
+  gradePass = { uniforms: { time: uTime, hurt: uHurt } };
+  bloomPass = { get enabled(){ return bl; }, set enabled(v){ if(v !== bl){ bl = v; rp.outputNode = build(v); rp.needsUpdate = true; } } };
+} else if(POST){
+  const { EffectComposer } = await import('three/addons/postprocessing/EffectComposer.js'), { RenderPass } = await import('three/addons/postprocessing/RenderPass.js'),
+    { UnrealBloomPass } = await import('three/addons/postprocessing/UnrealBloomPass.js'), { ShaderPass } = await import('three/addons/postprocessing/ShaderPass.js'), { OutputPass } = await import('three/addons/postprocessing/OutputPass.js');
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   vmPass = new RenderPass(vmScene, vmCam); vmPass.clear = false; vmPass.clearDepth = true; composer.addPass(vmPass);
@@ -1132,8 +1163,8 @@ const boomLight = new THREE.PointLight(0xff7a20, 0, 14, 1.4); scene.add(boomLigh
 /* Light budget. Every light in view goes into every lit shader, and phones can only fit so many: past the limit
    the walls, floors and some zombies silently fail to draw (all black). So only the nearest lights stay switched on,
    always the same number of them (a steady count means shaders never have to be rebuilt). */
-const LB = (() => { const cap = renderer.capabilities.maxFragmentUniforms || 224, room = Math.max(60, cap - 110);
-  const spot = isTouch ? 3 : 8, point = Math.max(4, Math.min(isTouch ? 10 : 24, Math.floor((room - spot * 8) / 5)));
+const LB = (() => { const cap = GPU ? 4000 : (renderer.capabilities.maxFragmentUniforms || 224), room = Math.max(60, cap - 110);
+  const spot = GPU ? (isTouch ? 6 : 12) : isTouch ? 3 : 8, point = GPU ? (isTouch ? 24 : 48) : Math.max(4, Math.min(isTouch ? 10 : 24, Math.floor((room - spot * 8) / 5)));
   return { spot, point, all: [], t: 0, scan: 0 }; })();
 function lightBudget(){
   const t = performance.now(); if(t - LB.t < 200) return; LB.t = t;
@@ -2865,7 +2896,7 @@ function startIntro(){
   let cv = $('#tele'); if(!cv){ cv = document.createElement('canvas'); cv.id = 'tele'; cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;mix-blend-mode:screen'; document.body.appendChild(cv); }
   cv.style.display = 'block'; cv.width = Math.max(320, innerWidth >> 1); cv.height = Math.max(180, innerHeight >> 1);
   // warm up: compile every material in the scene now, while the screen is busy anyway
-  try{ renderer.compile(scene, camera); }catch{}
+  try{ GPU ? renderer.compileAsync(scene, camera).catch(() => {}) : renderer.compile(scene, camera); }catch{}
   teleSnd();
 }
 function teleSnd(){ const ac = audio(); if(!ac || !MG) return; const t = ac.currentTime;
