@@ -82,3 +82,6 @@
 - Chain-link fence, dry-stone wall and column: "all_fences" pack (free download).
 - Street lamp: "URBAN" pack (free download).
 - Gravestones: modelled for this game.
+
+## Poly Haven textures (CC0), used on the Asylum (assets/tex/ph_*.jpg, 512 px)
+mixed_brick_wall, decrepit_wallpaper, rough_wood, metal_plate_02, rusty_metal_04, brown_mud_03 - polyhaven.com

@@ -470,13 +470,21 @@ TEX.floor.repeat.set(32*1.6/6.4, 22*1.6/6.4);
     TL.load('assets/tex/lab_floor.jpg', t => { t.repeat.set(.8, .8); up(t, [M.woodFloor, M.baseFloor]); M.woodFloor.color.setScalar(.75); M.baseFloor.color.setScalar(.6); });
   } else if(!CAMP) TL.load('assets/tex/floor_tile.jpg', t => { t.repeat.set(1.6, 1.6); up(t, [M.floor]); M.floor.color.setScalar(.62); });
   // Foxtex (Foxhead): upstairs office panels + herringbone floor, basement stone slabs
-  if(!LAB) TL.load('assets/tex/fox_office_wall.jpg', t => { t.repeat.set(1, 1.25); up(t, [M.officeWall]); M.officeWall.color.set(0xb0a490); });
-  if(!LAB) TL.load('assets/tex/fox_wood_floor.jpg', t => { t.repeat.set(1, 1); up(t, [M.woodFloor]); M.woodFloor.color.set(0x8a7a68); });
-  if(!LAB) TL.load('assets/tex/fox_base_floor.jpg', t => { t.repeat.set(1, 1); up(t, [M.baseFloor]); M.baseFloor.color.set(0x807a72); });
+  if(!LAB && !ASY) TL.load('assets/tex/fox_office_wall.jpg', t => { t.repeat.set(1, 1.25); up(t, [M.officeWall]); M.officeWall.color.set(0xb0a490); });
+  if(!LAB && !ASY) TL.load('assets/tex/fox_wood_floor.jpg', t => { t.repeat.set(1, 1); up(t, [M.woodFloor]); M.woodFloor.color.set(0x8a7a68); });
+  if(!LAB && !ASY) TL.load('assets/tex/fox_base_floor.jpg', t => { t.repeat.set(1, 1); up(t, [M.baseFloor]); M.baseFloor.color.set(0x807a72); });
   TL.load('assets/tex/planks.jpg', t => { up(t, [M.wood]); M.wood.color.set(0x9a8a78); });
   if(CAMP){ TL.load('assets/tex/planks.jpg', t => { t.repeat.set(1, 1); up(t, [M.brick]); M.brick.color.set(0x8a7462); M.brick.bumpScale = 1; }); TL.load('assets/tex/fox_wood_floor.jpg', t => { t.repeat.set(1, 1); up(t, [M.floor]); M.floor.color.set(0x8a7a68); }); }
+  if(ASY){ // Hollow Pines Asylum: Poly Haven (CC0) - worn brick walls, peeling wallpaper upstairs, rough boards, steel plates below, mud outside
+    TL.load('assets/tex/ph_mixed_brick_wall.jpg', t => { t.repeat.set(1, 1); up(t, [M.brick]); M.brick.color.set(0xb8aca0); M.brick.bumpScale = 1.5; });
+    TL.load('assets/tex/ph_mixed_brick_wall.jpg', t => { t.repeat.set(1, 1.2); up(t, [M.stone]); M.stone.color.set(0x7c7870); });
+    TL.load('assets/tex/ph_decrepit_wallpaper.jpg', t => { t.repeat.set(1, 1.25); up(t, [M.officeWall]); M.officeWall.color.set(0xc4b8a8); });
+    TL.load('assets/tex/ph_rough_wood.jpg', t => { t.repeat.set(1, 1); up(t, [M.woodFloor]); M.woodFloor.color.set(0x8a7c6c); });
+    TL.load('assets/tex/ph_metal_plate_02.jpg', t => { t.repeat.set(1, 1); up(t, [M.baseFloor]); M.baseFloor.color.set(0x7a7a78); M.baseFloor.roughness = .7; M.baseFloor.metalness = .25; });
+    TL.load('assets/tex/ph_brown_mud_03.jpg', t => { t.repeat.set(30, 30); up(t, [M.dirt]); M.dirt.color.set(0xa09890); }); }
   TL.load('assets/tex/metal_rivet.jpg', t => { up(t, [M.metal]); M.metal.color.setScalar(.75); });
-  if(!LAB) TL.load('assets/tex/stone_block.jpg', t => { t.repeat.set(1, 1.5); up(t, [M.stone]); M.stone.color.set(0x6e6a64); }); }
+  if(ASY) TL.load('assets/tex/ph_rusty_metal_04.jpg', t => { up(t, [M.metal]); M.metal.color.setScalar(.7); });
+  if(!LAB && !ASY) TL.load('assets/tex/stone_block.jpg', t => { t.repeat.set(1, 1.5); up(t, [M.stone]); M.stone.color.set(0x6e6a64); }); }
 TEX.dirt.repeat.set(30, 30); TEX.ceil.repeat.set(14, 10);
 
 /* ================= map ================= */
