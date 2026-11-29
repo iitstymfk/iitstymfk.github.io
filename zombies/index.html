@@ -78,6 +78,9 @@ body.touch #team{top:96px}
 #flashW{position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .6s}
 /* menus */
 .ov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(0,0,0,.35),rgba(0,0,0,.85));overflow:auto;padding:16px}
+#menu.ov{background:radial-gradient(ellipse at center,rgba(0,0,0,.25),rgba(0,0,0,.72))}
+#menuBg{position:fixed;inset:0;z-index:19;width:100%;height:100%;object-fit:cover;background:#000 url(assets/menu_bg.jpg) center/cover;transition:opacity .4s}
+#menuBg.off{opacity:0;pointer-events:none}
 .panel{width:min(520px,94vw);text-align:center;background:rgba(10,8,8,.72);border:1px solid rgba(160,0,0,.45);border-radius:16px;padding:22px 22px 18px;box-shadow:0 0 50px rgba(120,0,0,.35);backdrop-filter:blur(4px)}
 h1{font-family:Creepster,cursive;font-weight:400;font-size:64px;line-height:.9;margin:0 0 6px;color:#c40000;text-shadow:0 0 20px rgba(200,0,0,.5),3px 3px 0 #200}
 h1 span{font-size:84px;color:#e8e2d0;text-shadow:0 0 16px rgba(255,255,255,.25),3px 3px 0 #300}
@@ -194,6 +197,7 @@ body.touch h1{font-size:46px}body.touch h1 span{font-size:60px}
   <div class="tb" id="tPause">❚❚</div>
   <div class="tb" id="tAuto">AUTO</div>
 </div>
+<video id="menuBg" muted loop playsinline autoplay preload="auto" poster="assets/menu_bg.jpg"><source src="assets/menu_bg.mp4" type="video/mp4"></video>
 <div id="menu" class="ov"><div class="mwrap">
  <div class="panel mainp">
   <h1>IITSTY <br><span>ZOMBIES</span></h1>
@@ -279,7 +283,7 @@ const GUNMETA = {"pistol":{"len":0.215,"h":0.136,"my":0.046},"revolver":{"len":0
 const ASSETS = { guns: {}, zombie: null, grenade: null, barrel: null, arms: null, ready: false };
 async function loadAssets(onProg){
   const L = new GLTFLoader(); const load = u => new Promise((res, rej) => L.load(u, res, undefined, rej));
-  const jobs = [], total = Object.keys(GUNMETA).length + 9; let done = 0; const tick = () => onProg && onProg(++done, total);
+  const jobs = []; let total = 40, done = 0; const tick = () => onProg && onProg(++done, total);
   for(const k in GUNMETA) jobs.push(load(`assets/guns/${k}.glb`).then(g => { g.scene.traverse(o => { if(o.isMesh && o.material){ o.castShadow = false; const m = o.material; m.vertexColors = false; if(m.name === 'gunmetal'){ m.roughness = .5; m.metalness = .5; } m.envMapIntensity = .55; m.needsUpdate = true; } }); ASSETS.guns[k] = g.scene; }).catch(e => console.warn('gun', k, e)).finally(tick));
   jobs.push(load('assets/arms/arms_rig.glb').then(g => { ASSETS.arms = g; }).catch(e => console.warn('arms', e)).finally(tick));
   // putrid zombie + Shroudling: their own animations (3ds Max biped rigs, from FPS Creator packs on Sketchfab)
@@ -308,7 +312,7 @@ async function loadAssets(onProg){
   if(MAPD.theme === 'asylum') jobs.push(load('assets/cemetery.glb').then(g => { ASSETS.cem = {}; for(const o of [...g.scene.children]){ o.position.set(0, 0, 0); o.traverse(m => { if(m.isMesh){ m.castShadow = m.receiveShadow = SHADOWS; if(m.material){ m.material.envMapIntensity = .4; if(m.material.map && /fence|gate/.test(o.name)){ m.material.alphaTest = .5; m.material.side = THREE.DoubleSide; } } } }); ASSETS.cem[o.name] = o; } }).catch(e => console.warn('cemetery', e)));
   jobs.push(load('assets/scifi/Prop_Grenade.gltf').then(g => { ASSETS.grenade = g.scene; }).catch(() => {}).finally(tick));
   jobs.push(load('assets/scifi/Prop_Barrel1.gltf').then(g => { ASSETS.barrel = g.scene; }).catch(() => {}).finally(tick));
-  await Promise.all(jobs); ASSETS.ready = true;
+  total = jobs.length; await Promise.all(jobs); ASSETS.ready = true;
 }
 // the prisoner zombie (Mixamo): remove forward root motion, size him like the other zombies, and map his animations to ours
 // Mixamo clips that walk forward: pin the hips' travel axis so the zombie walks on the spot (the game moves it)
@@ -2797,10 +2801,12 @@ if(isTouch){
 document.addEventListener('touchmove', e => { if(G_STATE === 'play') e.preventDefault(); }, { passive: false });
 
 /* ================= game flow ================= */
-let G_STATE = 'menu', now = 0;
+let G_STATE = 'menu', now = 0, PICK = null; // PICK: the map chosen on the title screen
+const CURMAP = (new URLSearchParams(location.search).get('map')) || '';
 function startGame(){
   audio(); startAmbient(); resetJoy();
   opts.name = $('#nm').value.trim().slice(0, 20); LS.set('name', opts.name);
+  { const v = $('#menuBg'); if(v){ v.classList.add('off'); setTimeout(() => v.pause(), 450); } }
   $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); if(isTouch) $('#touch').classList.remove('hidden');
   const asApp = matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   if(isTouch && !asApp){ document.documentElement.requestFullscreen?.().catch(() => {}); screen.orientation?.lock?.('landscape').catch(() => {}); }
@@ -2830,13 +2836,13 @@ function resume(){ resetJoy(); $('#pause').classList.add('hidden'); G_STATE = 'p
     { id: 'camp', m: campMap, d: 'Out in the pines at night: a gas station, an old barn, a chapel and the ranger station.', tg: ['OUTDOOR'] },
     { id: 'asylum', m: asylumMap, d: 'An old hospital around a big open courtyard: a 5-storey tower, two floors underground, bricked-up windows.', tg: ['7 FLOORS', 'NEW'] },
     ...Object.entries(all).map(([k, m]) => ({ id: k, m: () => m, d: 'Made in the Map Maker', tg: ['CUSTOM'] })) ];
-  const cur = (CUSTOM || LAB || CAMP || ASY) && MAP_ID ? MAP_ID : '';
+  const cur = (CUSTOM || LAB || CAMP || ASY) && MAP_ID ? MAP_ID : ''; PICK = cur;
   const box = $('#maps');
   for(const L of list){ let M0; try{ M0 = L.m(); }catch(e){ continue; }
     const b = document.createElement('button'); b.className = 'mcard' + (L.id === cur ? ' sel' : '');
     b.innerHTML = `<canvas width="160" height="100"></canvas><b>${esc(M0.name)}</b><small>${esc(L.d)}</small><span class="tg">${L.tg.map(t => `<i>${t}</i>`).join('')}</span>${L.id === cur ? '<span class="now">▶ SELECTED</span>' : ''}`;
     box.appendChild(b); drawMapThumb(b.querySelector('canvas'), M0);
-    b.onclick = () => { if(L.id === cur) return; b.querySelector('b').textContent = 'Loading…'; location.href = L.id ? '?map=' + encodeURIComponent(L.id) : './'; };
+    b.onclick = () => { PICK = L.id; for(const c of box.children){ c.classList.remove('sel'); const n = c.querySelector('.now'); if(n) n.remove(); } b.classList.add('sel'); b.insertAdjacentHTML('beforeend', '<span class="now">▶ SELECTED</span>'); };
     if(L.id === cur) setTimeout(() => b.scrollIntoView({ inline: 'center', block: 'nearest' }), 50); }
   function drawMapThumb(cv, M0){ const g = M0.grid, H = g.length, Wd = g[0].length, x = cv.getContext('2d'); const sc = Math.min(cv.width / Wd, cv.height / H), ox = (cv.width - Wd * sc) / 2, oy = (cv.height - H * sc) / 2;
     x.fillStyle = M0.sky ? '#0e1610' : '#0b0b0d'; x.fillRect(0, 0, cv.width, cv.height);
@@ -3469,9 +3475,15 @@ $('#help').innerHTML = (isTouch
   ? '<b>Phone:</b> left thumb moves (push all the way up to sprint), drag on the right to look. Hold <b>FIRE</b> and drag it to aim while shooting. <b>AIM</b> zooms in. <b>USE</b> pops up next to things you can buy. <b>AUTO</b> (bottom left) shoots for you when the crosshair is on a zombie. Settings has aim assist, button size and vibration.'
   : '<b>PC:</b> WASD move · Shift sprint · Mouse aim/shoot · Right-click zoom · R reload · F use/buy (hold to rebuild windows) · V knife · G grenade · Q / 1 / 2 / wheel swap · Esc pause.')
   + '<br><br>Zombies break in through the windows. Every hit is +10 points, kills are +60 (headshots +100, knife +130). Spend points on guns from the walls, the <b>?</b> box (950), doors to new rooms, and perk machines. The <b>power switch</b> (Generator Room) and the <b>Upgrade</b> machine (Lab, 5000) start broken: find their 3 glowing parts hidden around the map (they move every game), build the switch, then turn the power on for perks. Zombies sometimes drop power-ups: Max Ammo, Insta-Kill, Double Points, Kaboom and Carpenter. Every few rounds <b>hellhounds</b> attack instead; kill them all for a Max Ammo.<br><br>The <b>?</b> box can give any gun, even the rare <b>Ray Gun</b>. <b>Secrets:</b> three wonder weapons (Frost Howl, Rad Gun, Storm Caller) never come from the box; each one is hidden behind its own Easter egg. Look for things to shoot, things to squeeze and things to hit with your knife once the power is on… Make your own maps in the <b>🛠 Map Maker</b>.';
-$('#play').onclick = () => { if(!ASSETS.ready && !$('#play').dataset.force) return; startGame(); };
+$('#play').onclick = () => {
+  if(PICK != null && PICK !== CURMAP && !NET.on){ // a different map was picked: switch to it and start straight away
+    try{ sessionStorage.setItem('zAuto', '1'); const v = $('#menuBg'); if(v) sessionStorage.setItem('zBgT', String(v.currentTime)); }catch{}
+    $('#play').disabled = true; $('#play').textContent = 'STARTING…'; location.href = PICK ? '?map=' + encodeURIComponent(PICK) : './'; return; }
+  if(!ASSETS.ready && !$('#play').dataset.force) return; startGame(); };
 $('#play').disabled = true; $('#play').textContent = 'LOADING…';
-loadAssets((n, t) => { $('#play').textContent = `LOADING ${Math.round(n / t * 100)}%`; }).then(() => { setupArms(); decorate(); bandSplit(); $('#play').disabled = false; $('#play').textContent = 'PLAY'; });
+loadAssets((n, t) => { $('#play').textContent = `LOADING ${Math.min(99, Math.round(n / t * 100))}%`; }).then(() => { setupArms(); decorate(); bandSplit(); $('#play').disabled = false; $('#play').textContent = 'PLAY';
+  try{ if(sessionStorage.getItem('zAuto')){ sessionStorage.removeItem('zAuto'); setTimeout(() => $('#play').click(), 60); } }catch{} });
+try{ const t = parseFloat(sessionStorage.getItem('zBgT')); const v = $('#menuBg'); if(v && t > 0){ sessionStorage.removeItem('zBgT'); v.addEventListener('loadedmetadata', () => { try{ v.currentTime = t; }catch{} }, { once: true }); } }catch{}
 setTimeout(() => { if(!ASSETS.ready){ $('#play').dataset.force = 1; $('#play').disabled = false; $('#play').textContent = 'PLAY'; } }, 25000);
 $('#nm').addEventListener('keydown', e => { if(e.key === 'Enter') startGame(); });
 /* ================= CO-OP (Supabase Realtime broadcast; the host runs the zombies, everyone else mirrors them) ================= */
