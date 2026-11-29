@@ -281,7 +281,7 @@ const opts = { sens: LS.get('sens', 1), vol: LS.get('vol', 0.8), quality: LS.get
 const buzz = ms => { if(isTouch && opts.haptic && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try { navigator.vibrate(ms); } catch(e){} };
 const QL = { ultra: 3, high: 2, med: 1, low: 0 }[opts.quality] ?? 2;
 const HQ = QL >= 2, LQ = QL === 0, POST = QL >= 1, SHADOWS = QL >= 2;
-const BASE_PR = Math.min(devicePixelRatio, [1, 1.25, 1.5, 2][QL]);
+const BASE_PR = Math.min(devicePixelRatio, (isTouch ? [.8, .9, 1, 1.15] : [1, 1.25, 1.5, 2])[QL]); // phones: fewer pixels, scaled up to the screen (same textures, models and effects)
 const SB_URL = 'https://nbqifpnkdwjzvapyztqh.supabase.co', SB_KEY = 'sb_publishable_dPkzVxWoTvXLkaIYwy9xQw_X6G49pGS';
 async function rpc(fn, args){
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
@@ -406,7 +406,7 @@ if(POST && GPU){
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   vmPass = new RenderPass(vmScene, vmCam); vmPass.clear = false; vmPass.clearDepth = true; composer.addPass(vmPass);
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .65, .5, .93); composer.addPass(bloomPass);
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .65, .5, .93); composer.addPass(bloomPass); { const bs = bloomPass.setSize.bind(bloomPass); bloomPass.setSize = (w, h) => bs(Math.max(1, w >> 1), Math.max(1, h >> 1)); }
   composer.addPass(new OutputPass());
   gradePass = new ShaderPass({ uniforms: { tDiffuse: { value: null }, time: { value: 0 }, vig: { value: 1.15 }, grain: { value: .045 }, hurt: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -3170,17 +3170,19 @@ function draw(dt){
   if(vm){ renderer.clearDepth(); renderer.render(vmScene, vmCam); }
 }
 // automatic quality: lower the resolution (then shadows, then bloom) if the frame rate drops, raise it back when there's room
-const PERF = { t: 0, n: 0, pr: BASE_PR, good: 0, warm: 0 };
+const PERF = { t: 0, n: 0, pr: BASE_PR, good: 0, warm: 0, last: 0, cap: BASE_PR };
+// automatic quality: only the render resolution moves. Shadows, bloom, lights and textures always stay on
+// (switching those mid-game made the phone rebuild every material, which was a big stutter of its own).
 function autoPerf(rdt){
   if(!(rdt > 0) || rdt > .5) return; PERF.warm += rdt; if(PERF.warm < 4) return;
   PERF.t += rdt; PERF.n++; if(PERF.t < (isTouch ? 1.5 : 2.5)) return;
-  const fps = PERF.n / PERF.t; PERF.t = PERF.n = 0;
-  if(fps < 44){
-    PERF.good = 0; const floor = isTouch ? .6 : .75;
-    if(PERF.pr > floor + .05){ PERF.pr = Math.max(floor, PERF.pr - (fps < 30 ? .35 : .2)); renderer.setPixelRatio(PERF.pr); resize(); }
-    else if(renderer.shadowMap.enabled){ renderer.shadowMap.enabled = false; scene.traverse(o => { if(o.material){ [].concat(o.material).forEach(m => m.needsUpdate = true); } }); }
-    else if(bloomPass && bloomPass.enabled){ bloomPass.enabled = false; }
-  } else if(fps > 57 && PERF.pr < BASE_PR){ if(++PERF.good >= 3){ PERF.good = 0; PERF.pr = Math.min(BASE_PR, PERF.pr + .25); renderer.setPixelRatio(PERF.pr); resize(); } }
+  const fps = PERF.n / PERF.t; PERF.t = PERF.n = 0; const now = performance.now();
+  const floor = isTouch ? .5 : .7, set = pr => { PERF.pr = pr; PERF.last = now; renderer.setPixelRatio(pr); resize(); };
+  if(fps < 50){ PERF.good = 0;
+    if(PERF.pr > floor + .02 && now - PERF.last > 1500){ const np = Math.max(floor, PERF.pr - (fps < 32 ? .2 : .1));
+      if(now - PERF.last < 15000 && PERF.raised) PERF.cap = Math.max(floor, PERF.pr - .05); // went up and dropped straight back: stop trying that high
+      PERF.raised = false; set(np); } }
+  else if(fps > 58 && PERF.pr < Math.min(BASE_PR, PERF.cap) - .01 && now - PERF.last > 20000){ if(++PERF.good >= 4){ PERF.good = 0; PERF.raised = true; set(Math.min(BASE_PR, PERF.cap, PERF.pr + .1)); } }
 }
 
 /* ================= props from the model packs ================= */
