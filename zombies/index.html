@@ -3109,8 +3109,9 @@ function draw(dt){
   updDust(performance.now() / 1000);
   const vm = G_STATE === 'play' || G_STATE === 'pause';
   SKYROOT.position.copy(camera.position);
+  lightBudget();
   if(composer){ vmPass.enabled = vm; gradePass.uniforms.time.value = (gradePass.uniforms.time.value + (dt || .016)) % 100; gradePass.uniforms.hurt.value = G_STATE === 'play' ? clamp(1 - P.hp / maxHp(), 0, 1) : 0; composer.render(); return; }
-  lightBudget(); renderer.clear(); renderer.render(scene, camera);
+  renderer.clear(); renderer.render(scene, camera);
   if(vm){ renderer.clearDepth(); renderer.render(vmScene, vmCam); }
 }
 // automatic quality: lower the resolution (then shadows, then bloom) if the frame rate drops, raise it back when there's room
