@@ -249,9 +249,9 @@ body.touch h1{font-size:46px}body.touch h1 span{font-size:60px}
 
 <script>
 /* WebGPU mode (?gpu=1): a newer three.js with its WebGPU renderer. Only used where the browser really has WebGPU; anywhere else (or ?gpu=0) the normal WebGL game loads. */
-window.GPU = (() => { try{ const q = /[?&]gpu=(\d)/.exec(location.search); const on = q ? q[1] === '1' : localStorage.getItem('iz_gpu') === '1'; return !!(on && navigator.gpu); }catch{ return false; } })();
-{ const B = 'https://cdn.jsdelivr.net/npm/three@' + (GPU ? '0.183.2' : '0.160.0') + '/', im = document.createElement('script'); im.type = 'importmap';
-  im.textContent = JSON.stringify({ imports: GPU ? { three: B + 'build/three.webgpu.js', 'three/webgpu': B + 'build/three.webgpu.js', 'three/tsl': B + 'build/three.tsl.js', 'three/addons/': B + 'examples/jsm/' } : { three: B + 'build/three.module.js', 'three/addons/': B + 'examples/jsm/' } });
+window.IZGPU = (() => { try{ const q = /[?&]gpu=(\d)/.exec(location.search); const on = q ? q[1] === '1' : localStorage.getItem('iz_gpu') === '1'; return !!(on && navigator.gpu); }catch{ return false; } })();
+{ const B = 'https://cdn.jsdelivr.net/npm/three@' + (IZGPU ? '0.183.2' : '0.160.0') + '/', im = document.createElement('script'); im.type = 'importmap';
+  im.textContent = JSON.stringify({ imports: IZGPU ? { three: B + 'build/three.webgpu.js', 'three/webgpu': B + 'build/three.webgpu.js', 'three/tsl': B + 'build/three.tsl.js', 'three/addons/': B + 'examples/jsm/' } : { three: B + 'build/three.module.js', 'three/addons/': B + 'examples/jsm/' } });
   document.head.appendChild(im); }
 </script>
 <script type="module">
@@ -346,7 +346,7 @@ function disposeTree(o){ o.traverse(c => { if(c.geometry) c.geometry.dispose(); 
 
 /* ================= renderer ================= */
 const canvas = $('#c');
-const GPU = !!window.GPU;
+const GPU = !!window.IZGPU;
 const renderer = GPU ? new THREE.WebGPURenderer({ canvas, antialias: !LQ, powerPreference: 'high-performance' }) : new THREE.WebGLRenderer({ canvas, antialias: !LQ, powerPreference: 'high-performance' });
 if(GPU){
   let ok = false; try{ await renderer.init(); ok = !!(renderer.backend && renderer.backend.isWebGPUBackend); }catch(e){ console.warn('WebGPU init failed', e); }
