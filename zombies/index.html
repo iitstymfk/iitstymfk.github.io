@@ -1111,6 +1111,22 @@ if(CAMP){ // moonlight, a moon and stars
 const flashlight = new THREE.SpotLight(0xfff1d6, LQ ? 24 : 28, 28, 0.5, 0.7, 1.7); camera.add(flashlight); flashlight.position.set(0.15, -0.1, 0); flashlight.target.position.set(0, 0, -5); camera.add(flashlight.target);
 const muzzleLight = new THREE.PointLight(0xffa040, 0, 9, 1.6); scene.add(muzzleLight); muzzleLight.userData.keep = true;
 const boomLight = new THREE.PointLight(0xff7a20, 0, 14, 1.4); scene.add(boomLight); boomLight.userData.keep = true;
+/* Light budget. Every light in view goes into every lit shader, and phones can only fit so many: past the limit
+   the walls, floors and some zombies silently fail to draw (all black). So only the nearest lights stay switched on,
+   always the same number of them (a steady count means shaders never have to be rebuilt). */
+const LB = (() => { const cap = renderer.capabilities.maxFragmentUniforms || 224, room = Math.max(60, cap - 110);
+  const spot = isTouch ? 3 : 8, point = Math.max(4, Math.min(isTouch ? 10 : 24, Math.floor((room - spot * 8) / 5)));
+  return { spot, point, all: [], t: 0, scan: 0 }; })();
+function lightBudget(){
+  const t = performance.now(); if(t - LB.t < 200) return; LB.t = t;
+  if(t - LB.scan > 2000){ LB.scan = t; LB.all = []; scene.traverse(o => { if((o.isPointLight || o.isSpotLight) && o !== flashlight && o !== muzzleLight && o !== boomLight && !o.userData.always) LB.all.push(o); }); }
+  const cp = camera.getWorldPosition(new THREE.Vector3()), wp = new THREE.Vector3(), sc = [];
+  for(const l of LB.all){ if(!l.parent) continue; l.getWorldPosition(wp); sc.push([l, wp.distanceToSquared(cp) + (l.intensity > 0 ? 0 : 1e6)]); }
+  sc.sort((a, b) => a[1] - b[1]); let np = 0, ns = 0;
+  for(const [l] of sc){ if(l.isSpotLight){ l.visible = ns < LB.spot; if(l.visible) ns++; } else { l.visible = np < LB.point; if(l.visible) np++; } }
+}
+window.__lb = LB;
+
 const BULBS = [];
 const coneTex = ctex(16, 128, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.6, 'rgba(255,255,255,.25)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
 {
@@ -3094,7 +3110,7 @@ function draw(dt){
   const vm = G_STATE === 'play' || G_STATE === 'pause';
   SKYROOT.position.copy(camera.position);
   if(composer){ vmPass.enabled = vm; gradePass.uniforms.time.value = (gradePass.uniforms.time.value + (dt || .016)) % 100; gradePass.uniforms.hurt.value = G_STATE === 'play' ? clamp(1 - P.hp / maxHp(), 0, 1) : 0; composer.render(); return; }
-  renderer.clear(); renderer.render(scene, camera);
+  lightBudget(); renderer.clear(); renderer.render(scene, camera);
   if(vm){ renderer.clearDepth(); renderer.render(vmScene, vmCam); }
 }
 // automatic quality: lower the resolution (then shadows, then bloom) if the frame rate drops, raise it back when there's room
