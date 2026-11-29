@@ -259,6 +259,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* ================= basics ================= */
 const $ = s => document.querySelector(s);
@@ -3428,6 +3429,33 @@ function bandSplit(){
   const add0 = level.add.bind(level); level.add = (...objs) => { for(const o of objs){ if(o.userData && o.userData.visual) add0(o); else bandOfX(o.position.x).g.add(o); } return level; };
   rebandScene();
 }
+/* Merge the still props (furniture, graves, fences, walls...) into a few big meshes per material and 10 m block, so the phone makes far fewer draw calls.
+   Only objects tagged stat are touched; lights, glows and anything that moves stay as they are. ?merge=0 turns it off. */
+function mergeStatic(){
+  if(/[?&]merge=0/.test(location.search)) return;
+  const t0 = performance.now(); let from = 0, to = 0;
+  for(const root of [level, ...BANDS.map(B => B.g)]){
+    root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), groups = new Map(), dead = [];
+    for(const top of [...root.children]){ if(!top.userData.stat) continue;
+      top.traverse(m => { if(!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || !m.visible || !m.geometry || !m.geometry.attributes.position) return;
+        const M = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld); if(M.determinant() <= 0) return;
+        const ms = [].concat(m.material); if(ms.length !== 1 || m.geometry.morphAttributes && Object.keys(m.geometry.morphAttributes).length) return;
+        const key = ms[0].uuid + '|' + (m.castShadow ? 1 : 0) + (m.receiveShadow ? 1 : 0) + '|' + Math.floor(M.elements[12] / 10) + ',' + Math.floor(M.elements[14] / 10);
+        let g = groups.get(key); if(!g){ g = { mat: ms[0], cast: m.castShadow, recv: m.receiveShadow, list: [] }; groups.set(key, g); } g.list.push([m, M]); }); }
+    for(const g of groups.values()){ if(g.list.length < 2) continue;
+      const geos = []; let indexed = g.list.every(([m]) => m.geometry.index);
+      for(const [m, M] of g.list){ let ge = m.geometry; ge = indexed ? ge.clone() : (ge.index ? ge.toNonIndexed() : ge.clone());
+        for(const n of Object.keys(ge.attributes)) if(n !== 'position' && n !== 'normal' && n !== 'uv') ge.deleteAttribute(n);
+        const c = ge.attributes.position.count; if(!ge.attributes.normal) ge.computeVertexNormals(); if(!ge.attributes.uv) ge.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(c * 2), 2));
+        ge.applyMatrix4(M); geos.push(ge); }
+      let merged = null; try{ merged = mergeGeometries(geos, false); }catch(e){ console.warn('merge failed', e); }
+      geos.forEach(ge => ge.dispose()); if(!merged) continue;
+      const mesh = new THREE.Mesh(merged, g.mat); mesh.castShadow = g.cast; mesh.receiveShadow = g.recv; mesh.userData.merged = true; mesh.userData.visual = true; mesh.matrixAutoUpdate = false; root.add(mesh);
+      for(const [m] of g.list){ if(m.parent) m.parent.remove(m); } from += g.list.length; to++; }
+    root.updateMatrixWorld(true);
+  }
+  window.__merge = { from, to, ms: Math.round(performance.now() - t0) }; console.log('merged static props', window.__merge);
+}
 function rebandScene(){ for(const o of [...scene.children]){ if(o.userData.keep) continue; bandOfX(o.position.x).g.add(o); } }
 /* ---------- atmosphere: SVG wall art (graffiti, blood handprints, posters, cracks, grime, cobwebs) ----------
    Each SVG is drawn once into a canvas texture and stuck on walls as a thin decal. Placement is seeded by the map,
@@ -3532,7 +3560,7 @@ function placeProps(){
       if(P1.p.hug){ const sh = CELL / 2 - (c.dep || .5) * (c.s || 1) / 2 - .06; cx -= P1.f[0] * sh; cz -= P1.f[1] * sh; }
       o.position.set(cx, P1.p.y || 0, cz); o.rotation.y = Math.atan2(P1.f[0], P1.f[1]) + (c.base || 0);
       if(c.light && !LQ){ const lc = c.lc || 0xffc070, ly = c.ly || 1.45; const L = new THREE.PointLight(lc, 3, 4.5, 1.8); L.position.set(0, ly, 0); o.add(L); const g = glowSprite(lc, .6, .5); g.position.y = ly; o.add(g); } }
-    level.add(o); }
+    if(!c.tank) o.userData.stat = true; level.add(o); }
 }
 // outside the windows: wrecked car, power poles, bushes, road barriers, tyres, spikes (seeded per map, never right in front of a window)
 function decorOutside(){
@@ -3541,7 +3569,7 @@ function decorOutside(){
   const Wd = W0 * CELL, Hd = GH * CELL, wins = [];
   for(let z = 0; z < GH; z++) for(let x = 0; x < W0; x++) if(G[z][x] === 'W') wins.push(wpos(x, z));
   const nearWin = (x, z) => wins.some(w => Math.abs(w.x - x) < 2.6 && Math.abs(w.z - z) < 12 && (x < 0 || x > Wd || z < 0 || z > Hd) && ((x < 0 || x > Wd) ? Math.abs(w.z - z) < 2.6 : Math.abs(w.x - x) < 2.6));
-  const add = (k, x, z, ry) => { const src = ASSETS.props[k]; if(!src) return; const o = src.clone(); o.position.set(x, 0, z); o.rotation.y = ry; o.userData.visual = true; level.add(o); };
+  const add = (k, x, z, ry) => { const src = ASSETS.props[k]; if(!src) return; const o = src.clone(); o.position.set(x, 0, z); o.rotation.y = ry; o.userData.visual = true; o.userData.stat = true; level.add(o); };
   const sides = [[0, -1], [0, 1], [-1, 0], [1, 0]]; let car = false;
   for(const [sx, sz] of sides){ const len = sx ? Hd : Wd;
     for(let t = 2; t < len - 1; t += 3 + R() * 4){ const d = 3.5 + R() * 7;
@@ -3558,7 +3586,7 @@ function decorCemetery(){
   for(let z = 0; z < GH; z++) for(let x = 0; x < W0; x++) if(G[z][x] === 'W') wins.push(wpos(x, z));
   // keep the zombies' walk from their spawn point to each window clear
   const lane = (x, z) => wins.some(w => w.z < 2 ? (z < 1 && Math.abs(w.x - x) < 1.9) : w.z > Hd - 2 ? (z > Hd - 1 && Math.abs(w.x - x) < 1.9) : w.x < 2 ? (x < 1 && Math.abs(w.z - z) < 1.9) : w.x > Wd - 2 ? (x > Wd - 1 && Math.abs(w.z - z) < 1.9) : false);
-  const add = (k, x, z, ry = 0, sc = 1, tilt = 0) => { const src = C[k]; if(!src) return null; const o = src.clone(); o.position.set(x, 0, z); o.rotation.set(tilt, ry, tilt * .6); o.scale.setScalar(sc); o.userData.visual = true; level.add(o); return o; };
+  const add = (k, x, z, ry = 0, sc = 1, tilt = 0) => { const src = C[k]; if(!src) return null; const o = src.clone(); o.position.set(x, 0, z); o.rotation.set(tilt, ry, tilt * .6); o.scale.setScalar(sc); o.userData.visual = true; o.userData.stat = true; level.add(o); return o; };
   // the graveyard: rows of headstones between the courtyard wall and the north boundary wall
   const gx0 = 10 * CELL, gx1 = 26 * CELL;
   for(let z = -3.2; z > -16; z -= 2.3) for(let x = gx0 + .8; x < gx1; x += 1.55 + R() * .5){
@@ -3624,7 +3652,7 @@ $('#play').onclick = () => {
     $('#play').disabled = true; $('#play').textContent = 'STARTING…'; location.href = PICK ? '?map=' + encodeURIComponent(PICK) : './'; return; }
   if(!ASSETS.ready && !$('#play').dataset.force) return; startGame(); };
 $('#play').disabled = true; $('#play').textContent = 'LOADING…';
-loadAssets((n, t) => { $('#play').textContent = `LOADING ${Math.min(99, Math.round(n / t * 100))}%`; }).then(() => { setupArms(); decorate(); bandSplit(); $('#play').disabled = false; $('#play').textContent = 'PLAY';
+loadAssets((n, t) => { $('#play').textContent = `LOADING ${Math.min(99, Math.round(n / t * 100))}%`; }).then(() => { setupArms(); decorate(); bandSplit(); mergeStatic(); $('#play').disabled = false; $('#play').textContent = 'PLAY';
   try{ if(sessionStorage.getItem('zAuto')){ sessionStorage.removeItem('zAuto'); setTimeout(() => $('#play').click(), 60); } }catch{} });
 try{ const t = parseFloat(sessionStorage.getItem('zBgT')); const v = $('#menuBg'); if(v && t > 0){ sessionStorage.removeItem('zBgT'); v.addEventListener('loadedmetadata', () => { try{ v.currentTime = t; }catch{} }, { once: true }); } }catch{}
 setTimeout(() => { if(!ASSETS.ready){ $('#play').dataset.force = 1; $('#play').disabled = false; $('#play').textContent = 'PLAY'; } }, 25000);
