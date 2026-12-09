@@ -837,14 +837,14 @@ const CONFIG = {
     gotham:  { character: ["chars/batman.png?v=2"],   side: "right", ornament: "chars/bat_logo.png", signal: "chars/bat_logo.png", background: "" },
     chainsaw:    { character: ["chars/power.webp", "chars/makima.webp", "chars/pochita.webp"], side: "right", background: "" },
     mob:         { character: ["chars/mob.webp"], logo: "chars/mob_logo.webp", side: "right", background: "" },
-    mononoke:    { character: [], side: "right", background: "" },
+    mononoke:    { character: ["chars/medicine_seller.webp"], side: "right", background: "" },
     demonslayer: { character: ["chars/demonslayer_group.webp", "chars/demonslayer_squad.webp"], logo: "chars/demonslayer_logo.webp", side: "right", background: "" },
     onepiece:    { character: ["chars/luffy.webp", "chars/zoro.webp"], ornament: "chars/strawhat.png", side: "right", background: "" },
-    naruto:      { character: [], side: "right", background: "" },
+    naruto:      { character: ["chars/naruto.webp"], side: "right", background: "" },
     arcade:      { character: [], side: "right", background: "" },
     joker:       { character: ["chars/joker_gun.webp", "chars/joker_cane.webp"], ornament: "chars/joker_card.webp", side: "right", background: "" },
-    noir:        { character: [], side: "right", background: "" },
-    dragon:      { character: [], side: "right", background: "" },
+    noir:        { character: ["chars/conan.webp"], side: "right", background: "" },
+    dragon:      { character: ["chars/dragon.webp"], side: "right", background: "" },
   },
 
   // ---- Discord (live once hosted online) ----
@@ -1899,6 +1899,136 @@ Object.assign(SCENES, {
     },
   },
 });
+
+/* ---------- live extras for a few special themes (tap the background to play) ----------
+   arcade: Pac-Man eats dots along the neon grid with the ghosts behind him; tap = power pellet, he turns and eats them
+   naruto: ninjas leap across the rooftops; tap = throw a shuriken there (poof of smoke)
+   dragon: tap = the castle fires a fireball at that spot */
+(function(){
+  const live = {
+    arcade: {
+      init(W, H){ return { px: -40, dir: 1, pow: 0, dots: [], ghosts: ['#ff2a2a','#ffa0dc','#2affff','#ffb347'].map((c,i) => ({ c, off: (i+1)*1.7, x: -40 - (i+1)*60, eaten: false })), pops: [], score: 0 }; },
+      draw(c, W, H, t, s, dt){
+        const k = Math.max(.6, Math.min(1.3, Math.min(W,H)/750)), r = 17*k, y = H*.86, sp = W/7 + 60;
+        if(!s.dots.length && s.dir > 0 && s.px < 0){ for(let x = 30; x < W; x += 34*k) s.dots.push(x); }
+        if(s.pow > 0){ s.pow -= dt; if(s.pow <= 0){ s.pow = 0; s.dir = 1; } }
+        s.px += s.dir*sp*(s.pow ? 1.15 : 1)*dt;
+        if(s.dir > 0 && s.px > W + 60 + 5*60*k){ s.px = -40; s.dots = []; s.ghosts.forEach((g,i) => { g.eaten = false; g.x = -40 - (i+1)*60*k; }); }
+        if(s.dir < 0 && s.px < -40){ s.pow = 0; s.dir = 1; }
+        s.dots = s.dots.filter(x => !(Math.abs(x - s.px) < r*.6));
+        // ghosts: follow behind normally; scared (blue) and fleeing while powered
+        s.ghosts.forEach((g, i) => {
+          if(g.eaten){ g.x -= sp*2.5*dt; if(g.x < -80){ g.x = -80; } return; }
+          if(s.pow){ g.x -= sp*.55*dt; if(s.dir < 0 && Math.abs(g.x - s.px) < r*1.2){ g.eaten = true; s.score++; s.pops.push({ x: g.x, y: y - r*1.6, l: 0, txt: String(200 * 2**(s.score-1 & 3)) }); } }
+          else { const want = s.px - (i+1)*60*k; g.x += Math.max(-sp*dt, Math.min(sp*1.3*dt, want - g.x)); }
+        });
+        c.save(); c.shadowBlur = 10;
+        c.fillStyle = '#ffd9b0'; c.shadowColor = '#ffd9b0'; for(const x of s.dots){ c.fillRect(x - 3*k, y - 3*k, 6*k, 6*k); }
+        for(const g of s.ghosts){ drawGhost(c, g.x, y, r, g, s, t); }
+        c.shadowColor = '#ffe600'; c.fillStyle = '#ffe600';
+        const m = .05 + .3*Math.abs(Math.sin(t*11)), a = s.dir > 0 ? 0 : Math.PI;
+        c.beginPath(); c.moveTo(s.px, y); c.arc(s.px, y, r, a + m, a + TAU - m); c.closePath(); c.fill();
+        c.shadowBlur = 0;
+        for(const p of s.pops){ p.l += dt; p.y -= 20*dt; c.globalAlpha = Math.max(0, 1 - p.l/1.2); c.fillStyle = '#2affff'; c.font = `${12*k|0}px "Press Start 2P", monospace`; c.textAlign = 'center'; c.fillText(p.txt, p.x, p.y); }
+        c.globalAlpha = 1; s.pops = s.pops.filter(p => p.l < 1.2);
+        if(t < 14){ c.globalAlpha = Math.max(0, Math.min(1, (14 - t)/3)) * (.55 + .45*Math.sin(t*4)); c.fillStyle = '#ffe600'; c.font = `${10*k|0}px "Press Start 2P", monospace`; c.textAlign = 'center'; c.fillText('TAP FOR A POWER PELLET', W/2, H*.955); c.globalAlpha = 1; }
+        c.restore();
+      },
+      tap(x, y, s){ s.pow = 6; s.score = 0; if(s.px > -20) s.dir = -1; },
+    },
+    naruto: {
+      init(W, H){ return { ninjas: [], next: 1, stars: [], puffs: [] }; },
+      draw(c, W, H, t, s, dt){
+        const k = Math.max(.6, Math.min(1.3, Math.min(W,H)/750));
+        if(t > s.next){ s.next = t + rr(2.5, 6); const d = R() < .5 ? 1 : -1; s.ninjas.push({ x: d > 0 ? -30 : W + 30, d, base: H*rr(.74, .84), p: 0, v: rr(140, 220)*k, hop: rr(.55, .8) }); }
+        for(const n of s.ninjas){
+          n.x += n.d*n.v*dt; n.p += dt/n.hop; const ph = n.p % 1, yy = n.base - Math.sin(ph*Math.PI)*70*k;
+          drawNinja(c, n.x, yy, 1.1*k, n.d, ph, t);
+        }
+        s.ninjas = s.ninjas.filter(n => n.x > -60 && n.x < W + 60);
+        for(const st of s.stars){
+          if(st.l < 1){ st.l = Math.min(1, st.l + dt*2.2); } else st.stuck += dt;
+          const e = 1 - (1 - st.l)**2, x = st.x0 + (st.x1 - st.x0)*e, y = st.y0 + (st.y1 - st.y0)*e - Math.sin(st.l*Math.PI)*40;
+          st.rot += st.l < 1 ? dt*22 : 0;
+          if(st.l >= 1 && !st.poofed){ st.poofed = true; for(let i = 0; i < 9; i++) s.puffs.push({ x: x + rr(-10,10), y: y + rr(-10,10), r: rr(6,12)*k, vx: rr(-30,30), vy: rr(-40,-10), l: 0 }); }
+          c.save(); c.globalAlpha = st.stuck > 1.2 ? Math.max(0, 1 - (st.stuck - 1.2)/.6) : 1; c.translate(x, y); c.rotate(st.rot); c.fillStyle = '#cfd6de'; c.strokeStyle = '#222'; c.lineWidth = 1.2;
+          c.beginPath(); for(let i = 0; i < 8; i++){ const rr2 = (i % 2 ? 4 : 13)*k, a = i*Math.PI/4; c.lineTo(Math.cos(a)*rr2, Math.sin(a)*rr2); } c.closePath(); c.fill(); c.stroke();
+          c.fillStyle = '#222'; c.beginPath(); c.arc(0, 0, 2.5*k, 0, TAU); c.fill(); c.restore();
+        }
+        s.stars = s.stars.filter(st => st.stuck < 1.8);
+        for(const p of s.puffs){ p.l += dt; p.x += p.vx*dt; p.y += p.vy*dt; p.r += 18*dt;
+          c.fillStyle = `rgba(240,240,240,${Math.max(0, .75 - p.l*.9)})`; c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.fill(); }
+        s.puffs = s.puffs.filter(p => p.l < .85);
+      },
+      tap(x, y, s){ s.stars.push({ x0: R() < .5 ? -20 : innerWidth + 20, y0: innerHeight*.9, x1: x, y1: y, l: 0, rot: 0, stuck: 0 }); },
+    },
+    dragon: {
+      init(W, H){ return { balls: [], sparks: [] }; },
+      draw(c, W, H, t, s, dt){
+        const k = Math.max(.6, Math.min(1.3, Math.min(W,H)/750));
+        for(const b of s.balls){
+          b.l = Math.min(1, b.l + dt*1.4);
+          const x = b.x0 + (b.x1 - b.x0)*b.l, y = b.y0 + (b.y1 - b.y0)*b.l - Math.sin(b.l*Math.PI)*H*.18;
+          b.trail.push([x, y]); if(b.trail.length > 14) b.trail.shift();
+          b.trail.forEach(([tx, ty], i) => { const a = i/b.trail.length; c.fillStyle = `rgba(255,${90 + a*120|0},30,${a*.6})`; c.beginPath(); c.arc(tx, ty, (4 + a*9)*k, 0, TAU); c.fill(); });
+          const g = c.createRadialGradient(x, y, 0, x, y, 16*k); g.addColorStop(0, '#fff6c0'); g.addColorStop(.5, '#ffb030'); g.addColorStop(1, 'rgba(255,60,10,0)');
+          c.fillStyle = g; c.beginPath(); c.arc(x, y, 16*k, 0, TAU); c.fill();
+          if(b.l >= 1){ b.done = true; for(let i = 0; i < 34; i++){ const a = R()*TAU, v = rr(60, 260)*k; s.sparks.push({ x, y, vx: Math.cos(a)*v, vy: Math.sin(a)*v - 60, l: 0, r: rr(1.5, 4)*k }); } }
+        }
+        s.balls = s.balls.filter(b => !b.done);
+        for(const p of s.sparks){ p.l += dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 260*dt; p.vx *= .98;
+          c.fillStyle = `rgba(255,${150 + R()*100|0},40,${Math.max(0, 1 - p.l/1.1)})`; c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.fill(); }
+        s.sparks = s.sparks.filter(p => p.l < 1.1);
+      },
+      tap(x, y, s){ const W = innerWidth, H = innerHeight, sk = Math.min(W,H)/800; s.balls.push({ x0: W*.8 - 5*sk, y0: H*.68 - 290*sk, x1: x, y1: y, l: 0, trail: [] }); },
+    },
+  };
+  function drawGhost(c, x, y, r, g, s, t){
+    c.save(); c.translate(x, y);
+    if(g.eaten){ eyes(c, r, -1); c.restore(); return; }
+    const scared = s.pow > 0, flash = scared && s.pow < 2 && Math.sin(t*20) > 0;
+    c.fillStyle = scared ? (flash ? '#ffffff' : '#2121ff') : g.c; c.shadowColor = c.fillStyle;
+    c.beginPath(); c.arc(0, -r*.1, r, Math.PI, 0); c.lineTo(r, r*.9);
+    const w = Math.sin(t*14) > 0 ? 1 : 0;
+    for(let i = 0; i < 4; i++){ const x0 = r - i*r/2; c.lineTo(x0 - r/4, r*(w ? .6 : .9)); c.lineTo(x0 - r/2, r*(w ? .9 : .6)); }
+    c.closePath(); c.fill(); c.shadowBlur = 0;
+    if(scared){ c.fillStyle = flash ? '#ff2a2a' : '#ffd9b0'; c.fillRect(-r*.45, -r*.35, r*.22, r*.22); c.fillRect(r*.23, -r*.35, r*.22, r*.22);
+      c.strokeStyle = c.fillStyle; c.lineWidth = r*.1; c.beginPath(); for(let i = 0; i <= 4; i++) c.lineTo(-r*.55 + i*r*.275, r*.3 + (i % 2 ? -1 : 1)*r*.1); c.stroke(); }
+    else eyes(c, r, s.dir);
+    c.restore();
+  }
+  function eyes(c, r, d){
+    for(const ex of [-.38, .38]){ c.fillStyle = '#fff'; c.beginPath(); c.ellipse(ex*r, -r*.25, r*.25, r*.32, 0, 0, TAU); c.fill();
+      c.fillStyle = '#2121ff'; c.beginPath(); c.arc(ex*r + d*r*.1, -r*.2, r*.13, 0, TAU); c.fill(); }
+  }
+  function drawNinja(c, x, y, s, d, ph, t){
+    c.save(); c.translate(x, y); c.scale(d*s, s); c.fillStyle = '#12060e'; c.strokeStyle = '#12060e'; c.lineCap = 'round';
+    const air = ph > .08 && ph < .92, lg = air ? .9 : Math.sin(t*18)*.8;
+    c.save(); c.rotate(.35); c.fillRect(-4, -22, 8, 16); c.restore();          // body, leaning forward
+    c.beginPath(); c.arc(5, -27, 6, 0, TAU); c.fill();                       // head
+    c.lineWidth = 3.2; c.beginPath();
+    c.moveTo(-3, -9); c.lineTo(-3 - 7*Math.cos(lg), -1); c.lineTo(-11 - 4*Math.cos(lg), 4 + (air ? -4 : 0));   // legs
+    c.moveTo(-3, -9); c.lineTo(5 + 5*Math.cos(lg), -2); c.lineTo(3 + 9*Math.cos(lg), 4 + (air ? -6 : 0));
+    c.moveTo(2, -19); c.lineTo(-10, -16 + (air ? -4 : 2));                   // arms back, ninja run
+    c.moveTo(3, -18); c.lineTo(-8, -12); c.stroke();
+    c.strokeStyle = '#ff8c1a'; c.lineWidth = 2; c.beginPath();               // headband tails
+    c.moveTo(0, -29); c.quadraticCurveTo(-9, -31 + Math.sin(t*20)*3, -17, -27 + Math.sin(t*20 + 1)*4); c.stroke();
+    c.restore();
+  }
+  for(const key in live){
+    const S = SCENES[key], L = live[key]; if(!S) continue;
+    const b = S.build, tp = S.top;
+    S.build = function(bk, f, W, H){ const st = b.call(this, bk, f, W, H) || {}; st.live = L.init(W, H); st.liveT = null; return st; };
+    S.top = function(c, W, H, t, st){ tp.call(this, c, W, H, t, st);
+      if(!st.live) return; const dt = st.liveT == null ? 0 : Math.min(.05, Math.max(0, t - st.liveT)); st.liveT = t;
+      try{ L.draw(c, W, H, t, st.live, dt); }catch(e){} };
+    S.tap = (x, y, st) => { if(st && st.live) L.tap(x, y, st.live); };
+  }
+  addEventListener('pointerdown', e => {
+    if(!useCanvas || !sceneState || !tappable(e) || document.body.classList.contains('decoEdit') || document.body.classList.contains('dragChar')) return;
+    const S = SCENES[sceneBuilt]; if(S && S.tap) S.tap(e.clientX, e.clientY, sceneState);
+  });
+})();
 
 /* ---------- scene engine ---------- */
 const cv = $('bgCanvas'), ctx = cv.getContext('2d');
