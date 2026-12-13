@@ -177,5 +177,10 @@
     "entry": {
       "style": "rise"
     }
+  },
+  "songThemes": {
+    "runnin-thru-the-7th-with-my-woadies": [
+      "tarkov"
+    ]
   }
 }
