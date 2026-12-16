@@ -358,6 +358,7 @@ async function openMap(key, view) {
   S.focusLayer = null;
   if (view && view.focus && !S.pendingFocus) S.pendingFocus = hashFocus(entry.key, view);
   S.mapReady = true;
+  if (typeof squadTrack === 'function') squadTrack();
   if (S.pendingFocus && S.pendingFocus.map === entry.key) { const pf = S.pendingFocus; S.pendingFocus = null; showFocus(pf); }
   updateHiddenBox();
   const tasks = await loadTasks();
@@ -1422,8 +1423,26 @@ document.addEventListener('visibilitychange', () => {
    The bot broadcasts callouts ("my extract is Crossroads") on that Supabase Realtime channel; every open map flies there.
    Broadcast only: nothing is stored on the server. supabase-js is vendored (vendor/supabase) and only loaded when a room is set. */
 const SB_URL = 'https://nbqifpnkdwjzvapyztqh.supabase.co', SB_KEY = 'sb_publishable_dPkzVxWoTvXLkaIYwy9xQw_X6G49pGS';  // public project URL + publishable (anon) key, same as the main site
-const SQ = Object.assign({ room: '', follow: true, only: false, me: '', log: [] }, store.get('squad', {}));
-const squadSave = () => store.set('squad', { room: SQ.room, follow: SQ.follow, only: SQ.only, me: SQ.me, log: SQ.log.slice(0, 5) });
+const SQ = Object.assign({ room: '', follow: true, only: false, me: '', log: [], guest: '' }, store.get('squad', {}));
+if (!/^Guest-[a-z0-9]{4}$/.test(SQ.guest || '')) SQ.guest = 'Guest-' + Math.random().toString(36).slice(2, 6).padEnd(4, '0');
+const squadSave = () => store.set('squad', { room: SQ.room, follow: SQ.follow, only: SQ.only, me: SQ.me, log: SQ.log.slice(0, 5), guest: SQ.guest });
+const squadName = () => (SQ.me || SQ.guest).slice(0, 40);
+/* live roster (Realtime presence on the same channel): who has the squad map open; the bot reads it for "-squad" */
+function squadTrack() {
+  const ch = S.sqCh; if (!ch || S.sqState !== 'SUBSCRIBED') return;
+  ch.track({ name: squadName(), map: (S.cur && S.cur.key) || '', since: S.sqSince || (S.sqSince = Date.now()) }).catch(() => {});
+}
+function squadRoster() {
+  const ch = S.sqCh, out = [];
+  if (!ch) return out;
+  let st = {}; try { st = ch.presenceState() || {}; } catch { /* ignore */ }
+  for (const [key, metas] of Object.entries(st)) {
+    const m = (Array.isArray(metas) && metas[metas.length - 1]) || {};
+    const name = typeof m.name === 'string' && m.name.trim() ? m.name.trim().slice(0, 40) : 'Guest';
+    out.push({ key, name, map: typeof m.map === 'string' ? m.map.slice(0, 30) : '', me: key === S.sqKey });
+  }
+  return out.sort((a, b) => (b.me - a.me) || a.name.localeCompare(b.name));
+}
 const roomOk = r => typeof r === 'string' && /^tmap-[a-z0-9]{8,32}$/.test(r);
 function loadScript(src) { return new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('load ' + src)); document.head.append(s); }); }
 async function squadConnect() {
@@ -1433,9 +1452,11 @@ async function squadConnect() {
   try {
     if (!window.supabase) await loadScript('vendor/supabase/supabase.js');
     S.sb = S.sb || window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-    const room = SQ.room, ch = S.sqCh = S.sb.channel(room, { config: { broadcast: { self: false } } });
+    S.sqKey = S.sqKey || SQ.guest + '-' + Math.random().toString(36).slice(2, 6);  // one presence entry per open tab
+    const room = SQ.room, ch = S.sqCh = S.sb.channel(room, { config: { broadcast: { self: false }, presence: { key: S.sqKey } } });
     ch.on('broadcast', { event: 'callout' }, msg => { if (S.sqCh === ch) squadCallout(msg && msg.payload); });
-    ch.subscribe(st => { if (S.sqCh !== ch) return; S.sqState = st; squadUI(); });
+    ch.on('presence', { event: 'sync' }, () => { if (S.sqCh === ch) squadUI(); });
+    ch.subscribe(st => { if (S.sqCh !== ch) return; S.sqState = st; if (st === 'SUBSCRIBED') squadTrack(); squadUI(); });
   } catch (e) { S.sqState = 'error'; squadUI(); console.warn('squad', e.message); }
 }
 function squadCallout(pl) {
@@ -1469,8 +1490,16 @@ function squadUI() {
   const only = el('input', { type: 'checkbox' }); only.checked = SQ.only;
   const me = el('input', { type: 'search', placeholder: 'My Discord name', value: SQ.me, autocomplete: 'off' });
   only.onchange = () => { SQ.only = only.checked; squadSave(); if (SQ.only && !SQ.me) me.focus(); };
-  me.onchange = () => { SQ.me = me.value.trim().slice(0, 60); squadSave(); };
+  me.onchange = () => { SQ.me = me.value.trim().slice(0, 60); squadSave(); squadTrack(); };
   box.append(el('label', { class: 'chk' }, only, ' Only my own callouts'), me);
+  const ppl = squadRoster();
+  if (S.sqState === 'SUBSCRIBED') {
+    box.append(el('h4', { text: `On the map now (${ppl.length})` }));
+    const r = el('div', { class: 'sqRoster' });
+    for (const p of ppl) r.append(el('div', { class: 'sqP' + (p.me ? ' me' : '') }, el('span', { class: 'dot' }), p.name + (p.me ? ' (you)' : ''),
+      p.map ? el('small', { text: ' ' + ((S.maps.find(m => m.key === p.map) || { name: p.map }).name) }) : ''));
+    box.append(r);
+  }
   if (SQ.log.length) {
     box.append(el('h4', { text: 'Last callouts' }));
     const list = el('div', { class: 'list' });

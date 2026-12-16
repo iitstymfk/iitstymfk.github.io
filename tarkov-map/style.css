@@ -251,3 +251,10 @@ body.overlay #focusBanner{top:calc(58px + env(safe-area-inset-top,0px))}
 #liveBadge.bad{color:var(--bad)}
 body.overlay #liveBadge{left:8px;bottom:8px;opacity:.75}
 @media (max-width:820px){#liveBadge{left:10px}}
+
+/* squad roster (2026-12-16) */
+.sqRoster { display: flex; flex-direction: column; gap: 3px; margin: 2px 0 6px; }
+.sqP { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.sqP small { opacity: .65; }
+.sqP .dot { width: 8px; height: 8px; border-radius: 50%; background: #3fcf6a; box-shadow: 0 0 6px #3fcf6a; flex: none; }
+.sqP.me { font-weight: 600; }
