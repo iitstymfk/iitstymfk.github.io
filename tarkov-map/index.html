@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#141813">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Tarkov Map Atlas</title>
+<meta name="description" content="Interactive Escape from Tarkov maps: quests, extracts, spawns, keys and high-tier loot.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <button id="menuBtn" class="ib" aria-label="Open panel">&#9776;</button>
+  <div class="brand">TARKOV<span>MAP ATLAS</span></div>
+  <nav id="mapTabs" aria-label="Maps"></nav>
+  <select id="mapSelect" aria-label="Map"></select>
+  <button id="overlayBtn" class="ib" title="Overlay mode">&#9635; <span>Overlay</span></button>
+  <div id="status" role="status"></div>
+</header>
+
+<aside id="panel">
+  <div class="sheetGrip" id="grip"><span></span></div>
+
+  <section class="quick">
+    <div class="find">
+      <input id="find" type="search" placeholder="Find extract, key, quest..." autocomplete="off">
+      <div id="findRes"></div>
+    </div>
+    <div class="btnrow">
+      <button id="allOn">Everything on</button>
+      <button id="allOff">Everything off</button>
+    </div>
+  </section>
+
+  <details open data-s="layers"><summary>Layers</summary>
+    <div id="layerList"></div>
+  </details>
+
+  <details data-s="floors" id="floorSec" hidden><summary>Floors</summary>
+    <div id="floorList" class="chips"></div>
+    <div id="floorNote" class="hint">Markers on upper floors / underground are faded.</div>
+    <label class="chk"><input type="checkbox" id="floorHide"> Hide markers on other floors</label>
+  </details>
+
+  <details data-s="info"><summary>Map info</summary>
+    <div id="mapInfo" class="hint">Loading...</div>
+  </details>
+
+  <details data-s="extracts"><summary>Extracts <small id="extCount"></small></summary>
+    <div id="extFaction" class="chips"></div>
+    <div class="btnrow sm"><button data-all="ext">All</button><button data-none="ext">None</button></div>
+    <div id="extList" class="list"></div>
+  </details>
+
+  <details data-s="keys"><summary>Keys &amp; locked doors <small id="keyCount"></small></summary>
+    <input id="keySearch" type="search" placeholder="Search keys" autocomplete="off">
+    <div class="btnrow sm"><button data-all="key">All</button><button data-none="key">None</button>
+      <label class="chk"><input type="checkbox" id="keyValSort"> Sort by price</label></div>
+    <div id="keyList" class="list"></div>
+  </details>
+
+  <details open data-s="loot"><summary>High-tier loot</summary>
+    <label class="row">Min value per spawn <output id="lootMinOut">100k</output></label>
+    <input id="lootMin" type="range" min="0" max="20" step="1" value="8">
+    <label class="chk"><input type="checkbox" id="perSlot"> Judge by value per slot</label>
+    <input id="lootSearch" type="search" placeholder="Only spawns that can have... (e.g. LEDX)" autocomplete="off">
+    <div class="hint">Dots are loose-loot spawn points where at least one possible item is worth at least this much (24h flea average, falls back to the best trader price). Colour = the best item's value:</div>
+    <div id="lootLegend" class="legend"></div>
+    <h4>Item types</h4>
+    <div id="lootCats" class="chips"></div>
+    <label class="chk"><input type="checkbox" id="heat"> Value heatmap (where the expensive loot is)</label>
+    <div id="lootHidden" class="chips"></div>
+    <h4>Containers</h4>
+    <div class="btnrow sm"><button data-all="cont">All</button><button data-none="cont">None</button><button id="contValuable">Valuable only</button></div>
+    <div id="contList" class="chips"></div>
+  </details>
+
+  <details data-s="quests"><summary>Quests <small id="qBadge"></small></summary>
+    <input id="qSearch" type="search" placeholder="Search quests or objectives" autocomplete="off">
+    <div class="row2">
+      <label>My level <input id="myLevel" type="number" min="1" max="79" value="79" inputmode="numeric"></label>
+      <label class="chk"><input type="checkbox" id="hideDone" checked> Hide done</label>
+    </div>
+    <label class="chk"><input type="checkbox" id="kappaOnly"> Kappa required only</label>
+    <label class="chk"><input type="checkbox" id="lkOnly"> Lightkeeper required only</label>
+    <label class="chk"><input type="checkbox" id="onlyTracked"> Only my tracked quests (see Quest tracker)</label>
+    <div id="traderList" class="chips"></div>
+    <div id="questCount" class="hint"></div>
+    <div id="questList"></div>
+  </details>
+
+  <details data-s="tracker"><summary>Quest tracker <small id="trkBadge"></small></summary>
+    <div class="find trkfind">
+      <input id="trkSearch" type="search" placeholder="Add a quest you're doing..." autocomplete="off">
+      <div id="trkRes" class="dropres"></div>
+    </div>
+    <div class="hint">Tracked quests show on every map. Tick objectives as you finish them (saved on this device). Turn on "Only my tracked quests" in Quests to hide the rest.</div>
+    <div id="trkList"></div>
+    <h4>Items needed for open objectives</h4>
+    <div id="trkItems" class="list"></div>
+    <div class="btnrow sm" style="margin-top:6px"><button id="trkClear">Untrack all</button></div>
+  </details>
+
+  <details data-s="keyfinder"><summary>Key finder <small id="kfCount"></small></summary>
+    <input id="kfSearch" type="search" placeholder="Search any key, all maps" autocomplete="off">
+    <div class="btnrow sm"><label class="chk" style="margin:0"><input type="checkbox" id="kfHere"> This map only</label>
+      <select id="kfSort" aria-label="Sort keys"><option value="name">A-Z</option><option value="price">Price</option><option value="quests">Quest use</option></select></div>
+    <div class="hint">Tap a key to jump to its door (opens the right map). The hint says if it's worth keeping: quest use, loot behind the door, or its price.</div>
+    <div id="kfList" class="list tall"></div>
+  </details>
+
+  <details data-s="pins"><summary>My pins &amp; tools</summary>
+    <div class="hint">On the map: &#128207; measure distance, &#128205; add a pin with a note, &#128279; copy a link to this view. Long-press (phone) or right-click (PC) any spot to pin, share or measure from it. Pins are saved on this device.</div>
+    <div id="pinList" class="list"></div>
+  </details>
+
+  <details data-s="bosses"><summary>Bosses on this map</summary>
+    <div id="bossList" class="hint">Loading...</div>
+  </details>
+
+  <details data-s="display"><summary>Display</summary>
+    <label class="row">Marker size <output id="sizeOut">100%</output></label>
+    <input id="mkSize" type="range" min="60" max="200" step="10" value="100">
+    <label class="row">Map opacity <output id="opOut">100%</output></label>
+    <input id="tileOp" type="range" min="10" max="100" step="5" value="100">
+    <label class="chk"><input type="checkbox" id="labels"> Always show extract names</label>
+    <label class="chk"><input type="checkbox" id="areaLabels"> Area and building names</label>
+    <label class="chk"><input type="checkbox" id="cluster"> Group dots when zoomed out (faster on phones)</label>
+    <label class="chk"><input type="checkbox" id="clearBg"> Transparent background (overlay apps)</label>
+    <div id="hiddenBox" class="hint"></div>
+    <div id="swInfo" class="hint"></div>
+    <div class="btnrow sm"><button id="swClear">Clear offline cache</button></div>
+  </details>
+
+  <footer>
+    <p>Unofficial fan project, not affiliated with Battlestate Games. Data from the <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> API; map tiles and layout data from tarkov.dev community maps<span id="mapCredit"></span>.</p>
+    <p>Tip: tap any marker, then <b>Hide this</b> to remove just that one.</p>
+    <p><a href="https://github.com/iitstymfk/tarkov-map" target="_blank" rel="noopener">Source on GitHub</a></p>
+  </footer>
+</aside>
+
+<main id="map" aria-label="Map"></main>
+
+<!-- overlay mode toolbar -->
+<div id="ovBar" hidden>
+  <select id="ovMap" aria-label="Map"></select>
+  <div id="ovLayers"></div>
+  <input id="ovOp" type="range" min="10" max="100" step="5" value="100" title="Map opacity" aria-label="Map opacity">
+  <button id="ovLock" class="ib" title="Lock map">&#128275;</button>
+  <button id="ovPanel" class="ib" title="Filters">&#9881;</button>
+  <button id="ovExit" class="ib" title="Exit overlay">&#10005;</button>
+</div>
+
+<button id="fab" aria-label="Filters">&#9776;</button>
+<div id="coords"></div>
+<div id="toast" hidden></div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
