@@ -1,6 +1,6 @@
 /* Tarkov Map Atlas service worker: offline app shell, visited map tiles + icons, last game data.
    All paths are relative so it works under any folder (GitHub Pages /tarkov-map/, the dashboard's /tarkov/). */
-const V = 'v1';
+const V = 'v2';
 const SHELL = 'tmap-shell-' + V, TILES = 'tmap-tiles', DATA = 'tmap-data';
 const SHELL_FILES = ['./', 'index.html', 'app.js', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
@@ -40,6 +40,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (r.method !== 'GET') return;
+  // live focus JSON from the PC Dashboard (/api/tarkov/focus, 2026-12-16): never cached
+  if (u.pathname.includes('/api/')) return;
   // map tiles, item icons, boss pictures: cache first
   if (u.hostname === 'assets.tarkov.dev') {
     e.respondWith((async () => {

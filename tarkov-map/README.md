@@ -21,6 +21,8 @@ Live site: https://iitstymfk.github.io/tarkov-map/
 - Loot: colour tiers by value, item-type filters (tech, valuables, meds, ammo...), value heatmap
 - Tools: measure distance, pins with notes (saved on your device), share a link to any spot (`#customs@x,z,zoom`)
 - Boss cards (spawn chance, where, followers, what they carry) and map info (raid time, players, access keys)
+- Focus links: `#customs@x,z,zoom&focus=<id>&label=<name>` pulses that spot with a big name banner (used by a Discord bot: "my extract is Crossroads")
+- Live mode: when served next to a small local helper (or with `?live=<helper address>`), the map follows spots pushed from the bot; `?live=<name>` follows one person only, `?live=off` turns it off
 - Installable app with an offline cache for maps you've opened and the last game data (handy when the API is down)
 
 ## Data and credits

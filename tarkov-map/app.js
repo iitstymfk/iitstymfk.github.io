@@ -293,7 +293,7 @@ function tileOpts(def, extra) { return Object.assign({ tileSize: def.tileSize ||
 async function openMap(key, view) {
   const entry = S.maps.find(m => m.key === key) || S.maps[0];
   if (!entry) return;
-  S.cur = entry; S.floors = (entry.def.layers || []).filter(l => l.tilePath || l.svgLayer); S.floor = -1;
+  S.cur = entry; S.floors = (entry.def.layers || []).filter(l => l.tilePath || l.svgLayer); S.floor = -1; S.mapReady = false;
   $$('#mapTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === entry.key));
   $('#mapSelect').value = entry.key; $('#ovMap').value = entry.key;
   document.title = entry.name + ' - Tarkov Map Atlas';
@@ -355,6 +355,10 @@ async function openMap(key, view) {
   after('info', drawMapInfo);
   drawPins();
   if (view) applyView(view);
+  S.focusLayer = null;
+  if (view && view.focus && !S.pendingFocus) S.pendingFocus = hashFocus(entry.key, view);
+  S.mapReady = true;
+  if (S.pendingFocus && S.pendingFocus.map === entry.key) { const pf = S.pendingFocus; S.pendingFocus = null; showFocus(pf); }
   updateHiddenBox();
   const tasks = await loadTasks();
   if (S.cur !== entry) return;
@@ -1071,14 +1075,19 @@ function spotMark(p) {
   clearTimeout(S.spotT); S.spotT = setTimeout(() => { if (S.spot && S.map) S.map.removeLayer(S.spot); S.spot = null; }, 20000);
 }
 function parseHash() {
-  const h = decodeURIComponent(location.hash.slice(1)), [key, rest] = h.split('@');
+  // 2026-12-16: optional "&focus=<id>&label=<name>" after the view (links from the Discord bot) highlight that spot
+  const dec = s => { try { return decodeURIComponent(s); } catch { return s; } };
+  const [main, ...ps] = location.hash.slice(1).split('&'), [key, rest] = dec(main).split('@');
+  const prm = {}; for (const q of ps) { const i = q.indexOf('='); if (i > 0) prm[dec(q.slice(0, i))] = dec(q.slice(i + 1)); }
   const v = rest ? rest.split(',').map(Number) : null;
-  return { key, view: v && Number.isFinite(v[0]) && Number.isFinite(v[1]) ? { x: v[0], z: v[1], zoom: Number.isFinite(v[2]) && v[2] ? v[2] : null } : null };
+  const view = v && Number.isFinite(v[0]) && Number.isFinite(v[1]) ? { x: v[0], z: v[1], zoom: Number.isFinite(v[2]) && v[2] ? v[2] : null } : null;
+  if (view && (prm.focus || prm.label)) { view.focus = String(prm.focus || prm.label).slice(0, 120); view.label = String(prm.label || '').slice(0, 120); }
+  return { key, view };
 }
 function applyView(v) {
   if (!S.map || !v) return;
   S.map.setView(ll(v), v.zoom || Math.max(S.map.getZoom(), (S.cur.def.maxZoom ?? 6) - 2), { animate: false });
-  spotMark(v);
+  if (!v.focus) spotMark(v);
 }
 
 /* ---------- loot value heatmap (own canvas layer) ---------- */
@@ -1286,6 +1295,128 @@ function bindUI() {
   });
 }
 
+/* ---------- focus + live (2026-12-16) ----------
+   "hey bot, my extract is Crossroads" -> the Discord bot posts the spot to the PC Dashboard (/api/tarkov/focus).
+   Pages served by the dashboard (/tarkov/, also through the phone door) poll it every 1.5 s while visible and fly there.
+   ?live=<name> only follows that Discord name, ?live=off turns it off. A copy on another site (GitHub Pages) can't reach
+   the PC, so it only polls when given ?live=<dashboard address> (it then only reads that one JSON, nothing else). */
+const finite = v => typeof v === 'number' && Number.isFinite(v);
+function hashFocus(key, v) {
+  return { map: key, x: v.x, z: v.z, zoom: v.zoom, id: v.focus, label: v.label || '', points: [{ x: v.x, z: v.z, label: v.label || '', id: v.focus }] };
+}
+function cleanFocus(f) {  // only known shapes go further (in ?live=<url> mode the JSON comes from another address)
+  if (!f || typeof f !== 'object') return null;
+  const s = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+  const num = v => v != null && v !== '' && finite(+v) ? +v : undefined;
+  const pt = p => p && typeof p === 'object' && num(p.x) !== undefined && num(p.z) !== undefined ? { x: num(p.x), z: num(p.z), y: num(p.y), label: s(p.label, 120), sub: s(p.sub, 200), id: s(p.id, 120) } : null;
+  const out = { map: s(f.map, 40), clear: f.clear === true, label: s(f.label, 120), sub: s(f.sub, 200), user: s(f.user, 60), uname: s(f.uname, 60), id: s(f.id, 120), kind: s(f.kind, 20), zoom: num(f.zoom) };
+  out.points = Array.isArray(f.points) ? f.points.slice(0, 40).map(pt).filter(Boolean) : [];
+  const main = pt(f);
+  if (main && !out.points.length) out.points = [Object.assign(main, { label: main.label || out.label, sub: main.sub || out.sub, id: main.id || out.id })];
+  if (out.clear) return out;
+  if (!out.points.length || !S.maps.some(m => m.key === out.map)) return null;
+  return out;
+}
+function focusBanner(title, sub, who) {
+  let b = $('#focusBanner');
+  if (!b) { b = el('div', { id: 'focusBanner', role: 'status', 'aria-live': 'polite' }); document.body.append(b); }
+  b.textContent = '';
+  b.append(el('b', { text: title }));
+  if (sub) b.append(el('span', { text: sub }));
+  if (who) b.append(el('small', { text: 'from ' + who }));
+  b.hidden = false; b.classList.remove('out');
+  clearTimeout(S.bannerT); S.bannerT = setTimeout(() => { b.classList.add('out'); S.bannerT = setTimeout(() => { b.hidden = true; }, 600); }, 8000);
+}
+function clearFocus() {
+  if (S.focusLayer && S.map) S.map.removeLayer(S.focusLayer);
+  S.focusLayer = null; clearTimeout(S.focusT);
+  const b = $('#focusBanner'); if (b) { clearTimeout(S.bannerT); b.hidden = true; }
+}
+function nearMarker(p) {  // the normal marker at this spot (if the game data loaded), to open its full popup
+  const q = ll(p); let best = null, bd = 6;
+  for (const h of S.index) {
+    if (!h.layer || !S.map.hasLayer(h.layer) || !h.layer.openPopup) continue;
+    const d = Math.hypot(h.latlng.lat - q.lat, h.latlng.lng - q.lng) - (p.label && h.name === p.label ? 3 : 0);
+    if (d < bd) { bd = d; best = h.layer; }
+  }
+  return best;
+}
+function showFocus(f) {
+  if (!S.map || !S.cur || !f.points.length) return;
+  const pts = f.points, first = pts[0], maxZ = S.cur.def.maxZoom ?? 6;
+  if (first.y !== undefined) {  // switch to the floor the spot is on
+    const fl = floorOf(first);
+    if (fl !== S.floor) { const btn = $$('#floorList button')[fl + 1]; if (btn) btn.click(); }
+  }
+  if (S.focusLayer) S.map.removeLayer(S.focusLayer);
+  const g = S.focusLayer = L.layerGroup().addTo(S.map);
+  for (const p of pts) {
+    const m = L.marker(ll(p), { icon: L.divIcon({ className: 'fpulsew', iconSize: [0, 0], html: '<div class="fpulse"><i></i><i></i><b></b></div>' }), zIndexOffset: 2000, keyboard: false });
+    if (p.label) m.bindTooltip(p.label, { permanent: pts.length > 1, direction: 'top', offset: [0, -14], className: 'lbl flbl' });
+    m.bindPopup(`<div class="pop"><h5>${esc(p.label || 'Here')}</h5>${p.sub ? `<div class="m">${esc(p.sub)}</div>` : ''}<div class="acts">${shareBtn(p)}</div></div>`);
+    g.addLayer(m); p._m = m;
+  }
+  if (pts.length > 1) S.map.flyToBounds(L.latLngBounds(pts.map(p => ll(p))).pad(0.25), { duration: .8, maxZoom: maxZ - 1 });
+  else S.map.flyTo(ll(first), Math.min(maxZ + 1, f.zoom || Math.max(S.map.getZoom(), maxZ - 1)), { duration: .8 });
+  focusBanner(f.label || first.label || 'Here', f.sub || (pts.length > 1 ? pts.length + ' spots' : first.sub || ''), f.user);
+  if (pts.length === 1) setTimeout(() => { if (S.focusLayer !== g || !S.map) return; const m = nearMarker(first) || first._m; if (m) m.openPopup(); }, 950);
+  clearTimeout(S.focusT); S.focusT = setTimeout(() => { $$('.fpulse', S.map.getContainer()).forEach(e => e.classList.add('calm')); }, 30000);
+}
+function goFocus(raw) {
+  const f = cleanFocus(raw); if (!f) return;
+  if (f.clear) { clearFocus(); return; }
+  S.pendingFocus = null;
+  if (S.cur && S.cur.key === f.map) { if (S.mapReady && S.map) showFocus(f); else S.pendingFocus = f; return; }
+  S.pendingFocus = f;
+  history.replaceState(null, '', location.pathname + location.search + '#' + f.map);  // no hashchange, so no second openMap
+  openMap(f.map);
+}
+const LIVE = (() => {
+  const qs = new URLSearchParams(location.search), v = (qs.get('live') || '').trim(), onDash = /^\/tarkov\//.test(location.pathname);
+  if (/^(off|0|no|false)$/i.test(v)) return null;
+  let url = null, user = (qs.get('liveuser') || '').trim();
+  if (/^https?:\/\//i.test(v)) { try { const u = new URL(v); url = u.origin + u.pathname.replace(/\/+$/, '') + '/api/tarkov/focus'; } catch { return null; } }
+  else if (onDash) { url = location.origin + '/api/tarkov/focus'; if (v && !/^(1|on|yes|true|all)$/i.test(v)) user = v; }
+  else return null;
+  return { url, same: new URL(url).origin === location.origin, user: user.toLowerCase(), seq: null, t: null, busy: false, fails: 0 };
+})();
+function liveBadge(ok) {
+  let b = $('#liveBadge');
+  if (!b) { b = el('div', { id: 'liveBadge' }); document.body.append(b); }
+  b.textContent = ok ? '● live' + (LIVE.user ? ' · ' + LIVE.user : '') : '● live (no answer)';
+  b.title = ok ? 'Follows "hey bot, my extract is ..." from the Discord bot' : 'Live mode: the PC Dashboard is not answering';
+  b.classList.toggle('bad', !ok);
+}
+async function livePoll() {
+  const lv = LIVE; if (!lv || lv.busy) return;
+  clearTimeout(lv.t); lv.t = null;
+  if (document.visibilityState !== 'visible') return;
+  lv.busy = true; let wait = 1500;
+  try {
+    const r = await fetch(lv.url + '?since=' + (lv.seq || 0), { cache: 'no-store', credentials: lv.same ? 'same-origin' : 'omit', headers: lv.same ? { 'X-Dash': '1' } : {} });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json(); lv.fails = 0; liveBadge(true);
+    const seq = finite(+j.seq) ? +j.seq : 0, ev = j.event && typeof j.event === 'object' ? j.event : null, first = lv.seq === null;
+    if (!first && seq < lv.seq) { lv.seq = 0; wait = 0; }  // the dashboard restarted: its numbers start again
+    else {
+      if (ev && (+ev.seq || 0) > (lv.seq || 0)) {
+        const mine = !lv.user || [ev.user, ev.uname].some(n => typeof n === 'string' && n.toLowerCase() === lv.user);
+        const fresh = !first || (finite(+j.now) && finite(+ev.ts) && j.now - ev.ts < 20000);
+        const dup = first && S.hashFocusId && ev.id === S.hashFocusId;
+        if (mine && fresh && !dup) goFocus(ev);
+      }
+      lv.seq = seq;
+    }
+  } catch { lv.fails++; wait = lv.fails > 3 ? 6000 : 2500; liveBadge(false); }
+  lv.busy = false;
+  if (document.visibilityState === 'visible') lv.t = setTimeout(livePoll, wait);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!LIVE) return;
+  if (document.visibilityState === 'visible') { if (!LIVE.t) livePoll(); }
+  else { clearTimeout(LIVE.t); LIVE.t = null; }
+});
+
 async function boot() {
   bindUI();
   S.maps = await loadMapDefs();
@@ -1293,13 +1424,15 @@ async function boot() {
   buildTabs();
   window.addEventListener('hashchange', () => {
     const h = parseHash();
-    if (S.cur && h.key === S.cur.key && S.map) { if (h.view) applyView(h.view); return; }
+    if (S.cur && h.key === S.cur.key && S.map) { if (h.view) { applyView(h.view); if (h.view.focus) showFocus(hashFocus(h.key, h.view)); } return; }
     openMap(h.key, h.view);
   });
   const qs = new URLSearchParams(location.search);
   if (qs.has('overlay') || store.get('overlay', false)) setOverlay(true);
   const h = parseHash();
+  S.hashFocusId = h.view && h.view.focus;
   await openMap(h.key || qs.get('map') || store.get('lastMap', 'customs'), h.view);
   registerSW();
+  if (LIVE) livePoll();
 }
 boot();
