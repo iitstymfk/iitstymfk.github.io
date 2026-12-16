@@ -224,11 +224,12 @@ function loadMapData(entry) {
       `bosses{ boss{ name } spawnChance spawnLocations{ name chance } }`, `bosses{ boss{ name } spawnChance }`],
     info: [`raidDuration players enemies minPlayerLevel maxPlayerLevel wiki accessKeys{ ${IT_BASE} }`, `raidDuration players enemies`]
   };
-  for (const [name, fields] of Object.entries(jobs)) {
-    const qs = [];
-    for (const f of fields) { qs.push(`{ maps(name:["${entry.name}"]){ normalizedName ${f} } }`); qs.push(`{ maps{ normalizedName ${f} } }`); }
-    d.promises[name] = firstOk(qs, data => (data.maps || []).find(x => x.normalizedName === entry.key) || null).then(m => {
-      d[name] = !m ? null : name === 'info' ? m : m[Object.keys(m).find(k => k !== 'normalizedName')];
+  // 2026-12-16: tarkov.dev retired GraphQL; the `jobs` queries above are kept for reference, data now comes from the JSON API (data-json.js)
+  const FIELD = { extracts: 'extracts', transits: 'transits', spawns: 'spawns', containers: 'lootContainers', loose: 'lootLoose', locks: 'locks', bosses: 'bosses' };
+  for (const name of Object.keys(jobs)) {
+    d.promises[name] = TJ.mapPart(name, entry.key).then(list => { S.apiDown = false; return list[0] || null; })
+      .catch(e => { console.warn('tarkov.dev JSON', name, e.message); S.apiDown = true; apiDownNote(); return null; }).then(m => {
+      d[name] = !m ? null : name === 'info' ? m : m[FIELD[name]];
       d.loaded[name] = !!m;
       if (!m) d.failed = true;  // retry next time this map is opened
       return d[name];
@@ -239,7 +240,7 @@ function loadMapData(entry) {
 async function loadTasks() {
   if (S.tasks && !S.tasksFailed) return S.tasks;
   const cached = store.get('tasks', null);
-  if (cached && Date.now() - cached.t < 3 * 3600e3 && cached.v === 3) { S.tasks = cached.d; return S.tasks; }
+  if (cached && Date.now() - cached.t < 3 * 3600e3 && cached.v === 4) { S.tasks = cached.d; return S.tasks; }
   const Z = 'zones{ map{ normalizedName } position{x y z} outline{x y z} }';
   const head = 'id name wikiLink minPlayerLevel kappaRequired trader{ name normalizedName } map{ normalizedName }';
   const RK = 'requiredKeys{ id name shortName iconLink }', IT = 'items{ id name shortName iconLink } count foundInRaid';
@@ -253,7 +254,8 @@ async function loadTasks() {
     ... on TaskObjectiveQuestItem{ ${Z} possibleLocations{ map{ normalizedName } positions{x y z} } } } } }`;
   const mid = `{ tasks{ ${head} objectives{ id type description optional maps{ normalizedName } ... on TaskObjectiveBasic{ ${Z} } ... on TaskObjectiveQuestItem{ possibleLocations{ map{ normalizedName } positions{x y z} } } } } }`;
   const low = `{ tasks{ ${head} objectives{ id type description optional maps{ normalizedName } } } }`;
-  const tasks = await firstOk([rich, full, mid, low], d => d.tasks || null);
+  let tasks = null;  // 2026-12-16: JSON API (data-json.js); the GraphQL variants above are kept for reference
+  try { tasks = await TJ.tasks(); S.apiDown = false; } catch (e) { console.warn('tarkov.dev JSON tasks', e.message); S.apiDown = true; }
   if (!tasks) {
     S.tasksFailed = true;
     if (cached && cached.d && cached.d.length) { S.tasks = cached.d; toast('Quest data: tarkov.dev API is down, showing your last saved copy.'); return S.tasks; }
@@ -262,7 +264,7 @@ async function loadTasks() {
   }
   S.tasksFailed = false;
   S.tasks = tasks;
-  store.set('tasks', { t: Date.now(), v: 3, d: tasks });
+  store.set('tasks', { t: Date.now(), v: 4, d: tasks });
   return tasks;
 }
 
@@ -952,7 +954,8 @@ async function loadAllKeys() {
   if (S.allKeys) return S.allKeys;
   const P = '{x y z}';
   const qs = [`{ maps{ normalizedName name locks{ lockType key{ ${KEY_RICH} } position${P} } } }`, `{ maps{ normalizedName name locks{ lockType key{ ${IT_BASE} } position${P} } } }`];
-  const maps = await firstOk(qs, d => d.maps || null);
+  let maps = null;  // 2026-12-16: JSON API (data-json.js); qs kept for reference
+  try { maps = await TJ.mapPart('locks'); } catch (e) { console.warn('tarkov.dev JSON keys', e.message); S.apiDown = true; apiDownNote(); }
   if (!maps) return null;
   const by = new Map();
   for (const m of maps) for (const l of m.locks || []) {

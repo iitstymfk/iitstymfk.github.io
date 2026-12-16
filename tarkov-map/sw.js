@@ -1,8 +1,8 @@
 /* Tarkov Map Atlas service worker: offline app shell, visited map tiles + icons, last game data.
    All paths are relative so it works under any folder (GitHub Pages /tarkov-map/, the dashboard's /tarkov/). */
-const V = 'v4';
+const V = 'v5';  // 2026-12-16 JSON API (data-json.js)
 const SHELL = 'tmap-shell-' + V, TILES = 'tmap-tiles', DATA = 'tmap-data';
-const SHELL_FILES = ['./', 'index.html', 'app.js', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
+const SHELL_FILES = ['./', 'index.html', 'data-json.js', 'app.js', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/supabase/supabase.js'];
 const MAX_TILES = 6000;
 
@@ -53,8 +53,8 @@ self.addEventListener('fetch', e => {
     })());
     return;
   }
-  // map list (maps.json) + our own files: network first, cache fallback
-  if (u.origin === self.location.origin || u.hostname === 'raw.githubusercontent.com') {
+  // map list (maps.json), tarkov.dev JSON API (2026-12-16) + our own files: network first, cache fallback (works offline / API down)
+  if (u.origin === self.location.origin || u.hostname === 'raw.githubusercontent.com' || u.hostname === 'json.tarkov.dev') {
     e.respondWith((async () => {
       const store = u.origin === self.location.origin ? SHELL : DATA;
       try {
