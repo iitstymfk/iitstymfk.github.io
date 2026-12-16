@@ -1082,7 +1082,7 @@ function parseHash() {
   const v = rest ? rest.split(',').map(Number) : null;
   const view = v && Number.isFinite(v[0]) && Number.isFinite(v[1]) ? { x: v[0], z: v[1], zoom: Number.isFinite(v[2]) && v[2] ? v[2] : null } : null;
   if (view && (prm.focus || prm.label)) { view.focus = String(prm.focus || prm.label).slice(0, 120); view.label = String(prm.label || '').slice(0, 120); }
-  return { key, view };
+  return { key, view, prm };
 }
 function applyView(v) {
   if (!S.map || !v) return;
@@ -1417,6 +1417,75 @@ document.addEventListener('visibilitychange', () => {
   else { clearTimeout(LIVE.t); LIVE.t = null; }
 });
 
+/* ---------- squad mode (2026-12-16) ----------
+   Friends share one secret room code (link from the Discord bot: "-squad link" -> ...#customs&room=tmap-xxxx).
+   The bot broadcasts callouts ("my extract is Crossroads") on that Supabase Realtime channel; every open map flies there.
+   Broadcast only: nothing is stored on the server. supabase-js is vendored (vendor/supabase) and only loaded when a room is set. */
+const SB_URL = 'https://nbqifpnkdwjzvapyztqh.supabase.co', SB_KEY = 'sb_publishable_dPkzVxWoTvXLkaIYwy9xQw_X6G49pGS';  // public project URL + publishable (anon) key, same as the main site
+const SQ = Object.assign({ room: '', follow: true, only: false, me: '', log: [] }, store.get('squad', {}));
+const squadSave = () => store.set('squad', { room: SQ.room, follow: SQ.follow, only: SQ.only, me: SQ.me, log: SQ.log.slice(0, 5) });
+const roomOk = r => typeof r === 'string' && /^tmap-[a-z0-9]{8,32}$/.test(r);
+function loadScript(src) { return new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('load ' + src)); document.head.append(s); }); }
+async function squadConnect() {
+  if (S.sqCh) { try { await S.sqCh.unsubscribe(); } catch { /* ignore */ } S.sqCh = null; }
+  squadUI();
+  if (!roomOk(SQ.room)) return;
+  try {
+    if (!window.supabase) await loadScript('vendor/supabase/supabase.js');
+    S.sb = S.sb || window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    const room = SQ.room, ch = S.sqCh = S.sb.channel(room, { config: { broadcast: { self: false } } });
+    ch.on('broadcast', { event: 'callout' }, msg => { if (S.sqCh === ch) squadCallout(msg && msg.payload); });
+    ch.subscribe(st => { if (S.sqCh !== ch) return; S.sqState = st; squadUI(); });
+  } catch (e) { S.sqState = 'error'; squadUI(); console.warn('squad', e.message); }
+}
+function squadCallout(pl) {
+  if (!pl || typeof pl !== 'object') return;
+  const who = typeof pl.who === 'string' ? pl.who.slice(0, 60) : '', uname = typeof pl.uname === 'string' ? pl.uname.slice(0, 60) : '';
+  const f = cleanFocus(Object.assign({}, pl, { user: who, uname, clear: pl.clear === true }));
+  if (!f) return;  // malformed or unknown map: ignored
+  if (SQ.only && SQ.me && ![who, uname].some(n => n.toLowerCase() === SQ.me.toLowerCase())) return;
+  if (!f.clear) {
+    const p = f.points[0];
+    SQ.log.unshift({ who, map: f.map, x: p.x, z: p.z, y: p.y, label: f.label || p.label || 'Spot', sub: f.sub || '', id: f.id, t: Date.now() });
+    SQ.log = SQ.log.slice(0, 5); squadSave(); squadUI();
+  }
+  if (!SQ.follow) return;
+  const go = () => { S.sqLast = Date.now(); goFocus(Object.assign({}, f, { user: '', label: (who ? who + ': ' : '') + (f.label || 'Spot') })); };
+  const wait = 2000 - (Date.now() - (S.sqLast || 0));  // at most one jump every 2 s; the newest callout wins
+  clearTimeout(S.sqT);
+  if (wait > 0) S.sqT = setTimeout(go, wait); else go();
+}
+function squadUI() {
+  const box = $('#squadBox'); if (!box) return;
+  box.textContent = '';
+  if (!roomOk(SQ.room)) {
+    box.append(el('div', { class: 'hint', text: 'Not in a squad. Open the squad link from the Discord bot (-squad link) to follow your friends\u2019 callouts ("hey bot, my extract is Crossroads").' }));
+    return;
+  }
+  const st = S.sqState === 'SUBSCRIBED' ? 'connected' : S.sqState === 'error' || S.sqState === 'CHANNEL_ERROR' || S.sqState === 'TIMED_OUT' ? 'not connected (retrying)' : 'connecting...';
+  box.append(el('div', { class: 'hint', text: `Squad room ${SQ.room.slice(0, 9)}\u2026 \u00b7 ${st}` }));
+  const fol = el('input', { type: 'checkbox' }); fol.checked = SQ.follow; fol.onchange = () => { SQ.follow = fol.checked; squadSave(); };
+  box.append(el('label', { class: 'chk' }, fol, ' Follow squad callouts (fly to them)'));
+  const only = el('input', { type: 'checkbox' }); only.checked = SQ.only;
+  const me = el('input', { type: 'search', placeholder: 'My Discord name', value: SQ.me, autocomplete: 'off' });
+  only.onchange = () => { SQ.only = only.checked; squadSave(); if (SQ.only && !SQ.me) me.focus(); };
+  me.onchange = () => { SQ.me = me.value.trim().slice(0, 60); squadSave(); };
+  box.append(el('label', { class: 'chk' }, only, ' Only my own callouts'), me);
+  if (SQ.log.length) {
+    box.append(el('h4', { text: 'Last callouts' }));
+    const list = el('div', { class: 'list' });
+    for (const c of SQ.log) list.append(el('div', { class: 'li' }, el('span', { class: 't', onclick: () => goFocus({ map: c.map, x: c.x, y: c.y, z: c.z, label: (c.who ? c.who + ': ' : '') + c.label, sub: c.sub, id: c.id }) },
+      (c.who ? c.who + ': ' : '') + c.label, el('small', { text: (S.maps.find(m => m.key === c.map) || { name: c.map }).name + ' \u00b7 ' + new Date(c.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }))));
+    box.append(list);
+  }
+  box.append(el('div', { class: 'btnrow sm' }, el('button', { text: 'Leave squad', onclick: () => { if (!confirm('Leave this squad? You can rejoin with the link.')) return; SQ.room = ''; SQ.log = []; squadSave(); squadConnect(); toast('Left the squad.'); } })));
+}
+function squadFromUrl(prm) {
+  const qs = new URLSearchParams(location.search), r = String((prm && prm.room) || qs.get('room') || '').trim().toLowerCase();
+  if (roomOk(r) && r !== SQ.room) { SQ.room = r; SQ.log = []; squadSave(); toast('Joined the squad: callouts from the Discord bot now show up on your map.'); return true; }
+  return false;
+}
+
 async function boot() {
   bindUI();
   S.maps = await loadMapDefs();
@@ -1424,6 +1493,7 @@ async function boot() {
   buildTabs();
   window.addEventListener('hashchange', () => {
     const h = parseHash();
+    if (squadFromUrl(h.prm)) squadConnect();
     if (S.cur && h.key === S.cur.key && S.map) { if (h.view) { applyView(h.view); if (h.view.focus) showFocus(hashFocus(h.key, h.view)); } return; }
     openMap(h.key, h.view);
   });
@@ -1434,5 +1504,6 @@ async function boot() {
   await openMap(h.key || qs.get('map') || store.get('lastMap', 'customs'), h.view);
   registerSW();
   if (LIVE) livePoll();
+  squadFromUrl(h.prm); squadConnect();
 }
 boot();

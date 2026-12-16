@@ -1,9 +1,9 @@
 /* Tarkov Map Atlas service worker: offline app shell, visited map tiles + icons, last game data.
    All paths are relative so it works under any folder (GitHub Pages /tarkov-map/, the dashboard's /tarkov/). */
-const V = 'v2';
+const V = 'v3';
 const SHELL = 'tmap-shell-' + V, TILES = 'tmap-tiles', DATA = 'tmap-data';
 const SHELL_FILES = ['./', 'index.html', 'app.js', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
-  'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css'];
+  'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/supabase/supabase.js'];
 const MAX_TILES = 6000;
 
 self.addEventListener('install', e => {
