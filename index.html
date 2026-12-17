@@ -18,7 +18,7 @@
 <link rel="icon" id="favicon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Creepster&family=Bangers&family=Russo+One&family=Anton&family=Dela+Gothic+One&family=Metal+Mania&family=Bungee&family=Yuji+Syuku&family=Zen+Antique&family=Pirata+One&family=Permanent+Marker&family=Press+Start+2P&family=Rubik+Wet+Paint&family=Special+Elite&family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@400;700;800&family=Creepster&family=Bangers&family=Russo+One&family=Anton&family=Dela+Gothic+One&family=Metal+Mania&family=Bungee&family=Yuji+Syuku&family=Zen+Antique&family=Pirata+One&family=Permanent+Marker&family=Press+Start+2P&family=Rubik+Wet+Paint&family=Special+Elite&family=Cinzel+Decorative:wght@700&family=Kanit:ital,wght@0,700;1,800;1,900&family=Yellowtail&display=swap" rel="stylesheet">
 <style>
 /* =====================================================================
    iitstymfk — bio page with switchable themes.
@@ -231,6 +231,8 @@ body[data-theme=noir] .card,body[data-theme=noir] .player{border-radius:4px}
 body[data-theme=dragon] h1{letter-spacing:2px}
 body[data-theme=tarkov] h1{letter-spacing:3px}
 body[data-theme=siege] h1{letter-spacing:2px}
+body[data-theme=gta6] h1{font-style:italic;font-weight:900;letter-spacing:1px;filter:drop-shadow(0 0 10px rgba(255,79,180,.55))}
+body[data-theme=gta6] .card,body[data-theme=gta6] .player{border:1px solid rgba(255,79,180,.45);box-shadow:0 0 18px rgba(255,79,180,.22),inset 0 0 14px rgba(62,230,208,.08)}
 body[data-theme=onepiece] h1{letter-spacing:2px}
 
 
@@ -698,6 +700,7 @@ body.ring-none .av::before{display:none}
   <g id="o-dogtag"><path d="M20 3 C25 1 30 3 32 8" fill="none" stroke="#9aa08a" stroke-width="1.4" stroke-dasharray="1.6 1.4"/><rect x="11" y="8" width="18" height="29" rx="6" fill="#c9cbbf" stroke="#2a2c24" stroke-width="1.5"/><circle cx="20" cy="12.5" r="1.6" fill="#2a2c24"/><path d="M15 19h10M15 23h8M15 27h10M15 31h6" stroke="#5a5c50" stroke-width="1.4"/></g>
   <g id="o-shield"><path d="M6 7 L34 7 L34 29 L20 37 L6 29Z" fill="#1e2a3d" stroke="#ffb400" stroke-width="2"/><rect x="14" y="12" width="12" height="4" rx="1" fill="#38a5ff"/><path d="M10 21h20M12 25h16" stroke="#ffb400" stroke-width="1.4"/></g>
   <g id="o-riddle"><text x="20" y="34" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="36" fill="#3ddc6a" stroke="#06200f" stroke-width="1.4">?</text></g>
+  <g id="o-palm"><circle cx="20" cy="22" r="16" fill="#ff7a4a"/><path d="M4 26h32M6 30h28M9 34h22" stroke="#2a0c45" stroke-width="2"/><path d="M19 38 Q18 26 22 14" fill="none" stroke="#14051f" stroke-width="3" stroke-linecap="round"/><path d="M22 14 Q14 9 6 14 Q14 11 22 15Z M22 14 Q30 8 37 13 Q29 11 22 15Z M22 14 Q19 5 11 4 Q19 8 22 15Z M22 14 Q28 4 35 5 Q27 8 22 15Z M22 14 Q20 20 13 23 Q20 17 22 15Z" fill="#14051f"/></g>
 </defs></svg>
 
 <canvas id="bgCanvas"></canvas>
@@ -813,7 +816,7 @@ const CONFIG = {
   name: "iitstymfk",
 
   // Which theme loads first: "sakura", "haunted", "dandadan", "cursed", "hero", "gotham",
-  //   "chainsaw", "mob", "mononoke", "demonslayer", "onepiece", "naruto", "arcade", "joker", "noir", "dragon", "tarkov", "siege"
+  //   "chainsaw", "mob", "mononoke", "demonslayer", "onepiece", "naruto", "arcade", "joker", "noir", "dragon", "tarkov", "siege", "gta6"
   theme: "sakura",
   // Who gets the 🎨 theme button and 🎵 music panel:
   //   "secret"   = hidden unless the link ends in #owner (yoursite/#owner)
@@ -851,6 +854,7 @@ const CONFIG = {
     dragon:      { character: ["chars/dragon.webp", "chars/dragon_knight.webp"], side: "right", background: "" },
     tarkov:      { character: ["chars/tarkov_girl.webp"], side: "right", background: "" },
     siege:       { character: ["chars/r6_frost.webp", "chars/r6_maverick.webp", "chars/r6_sledge.webp"], logo: "chars/r6_logo.webp", side: "right", background: "" },
+    gta6:        { character: ["chars/gta6_girl.webp", "chars/gta6_guy.webp"], side: "right", background: "" },
   },
 
   // ---- Discord (live once hosted online) ----
@@ -1565,6 +1569,14 @@ Object.assign(THEMES, {
     splash: "PREPARE TO BREACH", splashSub: "click to pick your operator", subtitle: "ATTACK • ROUND 1",
     bios: ["drone first, ask questions later", "one tap, one round", "reinforce that wall", "clutch or kick"],
   },
+  gta6: {
+    label: "Vice City Nights", accent: "#ff4fb4", accent2: "#3ee6d0", text: "#fff4fa", muted: "#f0bcd9",
+    card: "rgba(30,8,34,.62)", line: "rgba(255,79,180,.32)", icon: "#fff4fa", tab: "🌴",
+    title: "'Kanit',sans-serif", grad: "linear-gradient(90deg,#ff4fb4,#ff9a3c,#ffd166,#3ee6d0,#ff4fb4)",
+    orn: "palm", anim: "a-sway", sparks: ["✦","$","★"],
+    splash: "WELCOME TO LEONIDA", splashSub: "click to hit Ocean Drive", subtitle: "VICE CITY • LEONIDA",
+    bios: ["five stars and still smiling", "sunset drives down Ocean Drive", "waited a whole decade for this", "heist planned, alibi ready", "no wanted level, just vibes"],
+  },
 });
 
 /* ---------- helpers for the new scenes ---------- */
@@ -2068,6 +2080,123 @@ Object.assign(SCENES, {
       c.fillStyle = v; c.fillRect(0,0,W,H);
     },
   },
+
+  /* ---------------- VICE CITY NIGHTS (GTA VI / Leonida) ---------------- */
+  gta6: {
+    build(b, f, W, H){
+      const s = Math.min(W,H)/800, hz = H*.6, sand = H*.79, road = H*.865;
+      const sky = b.createLinearGradient(0,0,0,hz);
+      sky.addColorStop(0,'#14052b'); sky.addColorStop(.28,'#3d0c57'); sky.addColorStop(.55,'#a5246e'); sky.addColorStop(.8,'#ff6a4a'); sky.addColorStop(1,'#ffc06a');
+      b.fillStyle = sky; b.fillRect(0,0,W,hz+2);
+      for(let i = 0; i < 70; i++){ b.fillStyle = `rgba(255,230,250,${rr(.2,.8)})`; b.fillRect(R()*W, R()*hz*.4, rr(.6,1.6), rr(.6,1.6)); }
+      // retro striped sun, sitting on the sea
+      const sx = W*.5, sr = Math.min(W*.24, 190*s), sy = hz - sr*.25;
+      const sg = b.createLinearGradient(0, sy - sr, 0, sy + sr); sg.addColorStop(0,'#fff3a8'); sg.addColorStop(.5,'#ffb04a'); sg.addColorStop(1,'#ff3d7f');
+      b.save(); b.shadowColor = 'rgba(255,140,90,.9)'; b.shadowBlur = 60*s; b.fillStyle = sg; b.beginPath(); b.arc(sx, sy, sr, 0, TAU); b.fill(); b.restore();
+      for(let i = 0; i < 7; i++){ const y = sy + sr*(.05 + i*.13), h = (2 + i*1.6)*s; const g2 = b.createLinearGradient(0, y, 0, y + h);
+        g2.addColorStop(0,'#ff7a58'); g2.addColorStop(1,'#ff8a5a'); b.fillStyle = g2; b.fillRect(sx - sr - 2, y, sr*2 + 4, h); }
+      // pink cloud streaks
+      for(let i = 0; i < 9; i++){ b.fillStyle = `rgba(${R() < .5 ? '255,120,170' : '120,40,120'},${rr(.18,.4)})`; b.beginPath(); b.ellipse(R()*W, rr(hz*.25, hz*.8), rr(120,320)*s, rr(5,13)*s, 0, 0, TAU); b.fill(); }
+      // the city across the bay: art-deco towers with neon windows (left and right of the sun)
+      const neon = () => { const q = R(); return q < .35 ? 'rgba(255,90,190,.9)' : q < .6 ? 'rgba(80,240,220,.85)' : q < .8 ? 'rgba(255,210,110,.9)' : 'rgba(255,255,255,.6)'; };
+      const city = (x0, x1, hmax, col) => { if(x1 <= x0 || hz <= 0) return; b.save(); b.beginPath(); b.rect(x0, 0, x1 - x0, hz); b.clip(); b.translate(x0, 0);
+        skyline(b, x1 - x0, hz, { minW: 18*s, maxW: 52*s, minH: .05, maxH: hmax, col, gap: 3, deco: true, win: { gx: 7*s, gy: 9*s, w: 3*s, h: 4*s, p: .32, col: neon } });
+        b.restore(); };
+      city(-10, W*.36, .34, '#220a33'); city(W*.64, W + 10, .3, '#220a33');
+      city(-10, W*.2, .2, '#170622'); city(W*.8, W + 10, .22, '#170622');
+      // the sea
+      const sea = b.createLinearGradient(0, hz, 0, sand); sea.addColorStop(0,'#5d1a5e'); sea.addColorStop(.5,'#2a0c45'); sea.addColorStop(1,'#120628');
+      b.fillStyle = sea; b.fillRect(0, hz, W, sand - hz);
+      // beach + boardwalk + road
+      const bs = b.createLinearGradient(0, sand, 0, road); bs.addColorStop(0,'#4b2346'); bs.addColorStop(1,'#2a1230'); b.fillStyle = bs; b.fillRect(0, sand, W, road - sand);
+      b.fillStyle = 'rgba(255,200,170,.12)'; for(let i = 0; i < 200; i++) b.fillRect(R()*W, rr(sand, road), 1.5, 1.5);
+      b.fillStyle = '#0d0614'; b.fillRect(0, road, W, H - road);
+      b.fillStyle = '#ff4fb4'; b.fillRect(0, road - 2*s, W, 2.5*s);                             // neon curb
+      b.fillStyle = 'rgba(255,79,180,.18)'; b.fillRect(0, road - 8*s, W, 6*s);
+      b.fillStyle = 'rgba(255,220,140,.5)'; for(let x = 0; x < W; x += 60*s) b.fillRect(x, road + (H - road)*.5, 30*s, 3*s); // lane dashes
+      // front layer: palms, street lights, a pastel art-deco hotel
+      const palm = (x, base, hgt, lean, sc) => { f.save(); f.translate(x, base); f.fillStyle = '#07020c'; f.strokeStyle = '#07020c';
+        f.lineWidth = 9*sc; f.lineCap = 'round'; f.beginPath(); f.moveTo(0, 0); f.quadraticCurveTo(lean*.4, -hgt*.55, lean, -hgt); f.stroke();
+        f.lineWidth = 6*sc; f.beginPath(); f.moveTo(lean*.2, -hgt*.2); f.quadraticCurveTo(lean*.6, -hgt*.7, lean, -hgt); f.stroke();
+        for(let i = 0; i < 8; i++){ const a = -Math.PI/2 + (i - 3.5)*.42 + rr(-.08,.08), L = rr(70,105)*sc;
+          f.beginPath(); f.moveTo(lean, -hgt);
+          const mx = lean + Math.cos(a)*L*.55, my = -hgt + Math.sin(a)*L*.55 - 14*sc, ex = lean + Math.cos(a)*L, ey = -hgt + Math.sin(a)*L*.6 + 26*sc;
+          f.quadraticCurveTo(mx, my - 10*sc, ex, ey); f.quadraticCurveTo(mx, my + 6*sc, lean, -hgt); f.fill(); }
+        f.restore(); };
+      // hotel at the left
+      const hx = -10, hw = Math.max(W*.2, 150*s), ht = H*.42, hb = road;
+      const hg = f.createLinearGradient(0, ht, 0, hb); hg.addColorStop(0,'#2b1240'); hg.addColorStop(1,'#140820'); f.fillStyle = hg;
+      f.fillRect(hx, ht, hw, hb - ht); f.fillRect(hx + hw*.25, ht - 26*s, hw*.5, 26*s); f.fillRect(hx + hw*.42, ht - 58*s, hw*.16, 32*s);
+      f.strokeStyle = 'rgba(80,240,220,.75)'; f.lineWidth = 2*s; f.shadowColor = '#50f0dc'; f.shadowBlur = 10*s;
+      for(let i = 1; i < 4; i++){ f.beginPath(); f.moveTo(hx, ht + (hb - ht)*i/4); f.lineTo(hx + hw, ht + (hb - ht)*i/4); f.stroke(); }
+      f.shadowBlur = 0;
+      for(let wy = ht + 16*s; wy < hb - 20*s; wy += 22*s) for(let wx = hx + 14*s; wx < hx + hw - 14*s; wx += 20*s){
+        const q = R(); f.fillStyle = q < .3 ? 'rgba(255,200,120,.85)' : q < .45 ? 'rgba(255,110,200,.8)' : 'rgba(20,8,30,.9)'; f.fillRect(wx, wy, 10*s, 12*s); }
+      const sign = { x: hx + hw*.5, y: ht - 70*s, w: hw*.8, s };
+      // palms (big at the edges, small ones along the beach)
+      palm(W*.03, road + 8*s, 330*s, 40*s, 1.1*s); palm(W*.97, road + 8*s, 360*s, -50*s, 1.2*s); palm(W*.9, road, 250*s, -25*s, .9*s);
+      for(let i = 0; i < 6; i++) palm(W*(.25 + i*.1) + rr(-15,15)*s, sand + 6*s, rr(110,150)*s, rr(-20,20)*s, .55*s);
+      // street lights
+      const lamps = [];
+      for(let x = W*.18; x < W; x += Math.max(160*s, W*.18)){ f.fillStyle = '#05020a'; f.fillRect(x - 2*s, road - 120*s, 4*s, 120*s);
+        f.fillRect(x - 2*s, road - 120*s, 26*s, 4*s); lamps.push({ x: x + 22*s, y: road - 114*s }); }
+      return { s, hz, sand, road, sx, sy, sr, sign, lamps, cars: [], nextCar: 1, boats: [], nextBoat: 4, heli: null, nextHeli: 12, gulls: [], nextGull: 3 };
+    },
+    mid(c, W, H, t, st){
+      const s = st.s;
+      // sun glitter on the sea
+      for(let i = 0; i < 26; i++){ const y = st.hz + 4*s + i*((st.sand - st.hz)/28), spread = st.sr*(1 - i/40)*(.6 + .4*Math.sin(t*1.7 + i));
+        const w = spread*(.4 + .6*Math.abs(Math.sin(t*2.3 + i*1.7)));
+        c.fillStyle = `rgba(255,${180 + i*2},${120 + i*3},${.5 - i*.015})`; c.fillRect(st.sx - w/2 + Math.sin(t + i)*8*s, y, w, 2*s); }
+      for(let i = 0; i < 6; i++){ const y = st.hz + (st.sand - st.hz)*(.15 + i*.15), x = ((t*20*s*(1 + i*.3)) + i*170) % (W + 200) - 100;
+        c.strokeStyle = 'rgba(255,140,200,.18)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 70*s, y); c.stroke(); }
+      // a speedboat now and then
+      if(t > st.nextBoat){ st.nextBoat = t + rr(9, 18); const d = R() < .5 ? 1 : -1; st.boats.push({ d, x: d > 0 ? -60 : W + 60, y: rr(st.hz + 20*s, st.sand - 30*s), v: rr(90, 150)*s, wake: [] }); }
+      for(const bt of st.boats){ bt.x += bt.d*bt.v/60; bt.wake.push([bt.x, bt.y]); if(bt.wake.length > 40) bt.wake.shift();
+        bt.wake.forEach(([x, y], i) => { c.fillStyle = `rgba(255,230,255,${i/40*.35})`; c.fillRect(x, y + 3*s, (40 - i)*.25*s + 2, 1.5*s); });
+        c.save(); c.translate(bt.x, bt.y); c.scale(bt.d, 1); c.fillStyle = '#fff0fa'; c.beginPath(); c.moveTo(-22*s, 0); c.lineTo(20*s, 0); c.lineTo(26*s, -5*s); c.lineTo(-18*s, -5*s); c.fill();
+        c.fillStyle = '#ff4fb4'; c.fillRect(-12*s, -9*s, 14*s, 4*s); c.restore(); }
+      st.boats = st.boats.filter(bt => bt.x > -80 && bt.x < W + 80);
+      // traffic on Ocean Drive
+      if(t > st.nextCar){ st.nextCar = t + rr(1.4, 4); const d = R() < .5 ? 1 : -1, cols = ['#ff4fb4','#3ee6d0','#ffd166','#ffffff','#b06bff','#ff7a3c'];
+        st.cars.push({ d, x: d > 0 ? -120 : W + 120, y: d > 0 ? st.road + (H - st.road)*.78 : st.road + (H - st.road)*.36, v: rr(180, 320)*s, col: cols[R()*cols.length|0], k: d > 0 ? 1 : .85 }); }
+      for(const car of st.cars){ car.x += car.d*car.v/60; viceCar(c, car.x, car.y, s*car.k, car.d, car.col, false, t); }
+      st.cars = st.cars.filter(car => car.x > -160 && car.x < W + 160);
+    },
+    top(c, W, H, t, st){
+      const s = st.s;
+      // neon hotel sign (flickers)
+      const sg = st.sign, on = !(Math.sin(t*13) > .94 || (t % 7 > 6.6 && Math.sin(t*40) > 0));
+      c.save(); c.font = `900 italic ${Math.max(16, 34*s)|0}px Kanit, Anton, sans-serif`; c.textAlign = 'center';
+      c.shadowColor = '#ff4fb4'; c.shadowBlur = on ? 22*s : 0; c.fillStyle = on ? '#ffd1ee' : 'rgba(120,40,90,.6)'; c.fillText('OCEAN VIEW', sg.x, sg.y);
+      c.font = `${Math.max(12, 22*s)|0}px Yellowtail, cursive`; c.shadowColor = '#50f0dc'; c.fillStyle = on ? '#c8fff6' : 'rgba(40,110,100,.6)'; c.fillText('hotel', sg.x, sg.y + 24*s); c.restore();
+      // street light glow
+      for(const l of st.lamps){ const g = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, 90*s); g.addColorStop(0,'rgba(255,200,140,.35)'); g.addColorStop(1,'rgba(255,200,140,0)'); c.fillStyle = g; c.fillRect(l.x - 90*s, l.y - 90*s, 180*s, 180*s);
+        c.fillStyle = '#ffe2b0'; c.beginPath(); c.arc(l.x, l.y, 3*s, 0, TAU); c.fill(); }
+      // gulls
+      if(t > st.nextGull){ st.nextGull = t + rr(4, 9); const d = R() < .5 ? 1 : -1; for(let i = 0; i < 1 + (R()*3|0); i++) st.gulls.push({ d, x: (d > 0 ? -30 : W + 30) - d*i*30*s, y: rr(H*.1, H*.4) + i*12*s, v: rr(50, 80)*s, p: R()*TAU }); }
+      c.strokeStyle = 'rgba(20,5,25,.85)'; c.lineWidth = 1.6*s;
+      for(const g of st.gulls){ g.x += g.d*g.v/60; g.p += .18; const fl = Math.sin(g.p)*5*s; c.beginPath(); c.moveTo(g.x - 9*s, g.y - fl); c.quadraticCurveTo(g.x - 4*s, g.y - 4*s, g.x, g.y); c.quadraticCurveTo(g.x + 4*s, g.y - 4*s, g.x + 9*s, g.y - fl); c.stroke(); }
+      st.gulls = st.gulls.filter(g => g.x > -60 && g.x < W + 60);
+      // news / police helicopter with a searchlight
+      const hunt = st.live && st.live.stars >= 3;
+      if(!st.heli && (t > st.nextHeli || hunt)){ const d = R() < .5 ? 1 : -1; st.heli = { d, x: d > 0 ? -80 : W + 80, y: H*rr(.12, .22), ph: 0 }; }
+      if(st.heli){ const h = st.heli; h.ph += 1/60;
+        const tx = hunt && st.live.aim ? st.live.aim[0] : h.x + Math.sin(h.ph*.8)*120*s, ty = hunt && st.live.aim ? st.live.aim[1] : st.road;
+        if(hunt && st.live.aim) h.x += (st.live.aim[0] - h.x)*.01; else h.x += h.d*70*s/60;
+        const beam = c.createLinearGradient(h.x, h.y, tx, ty); beam.addColorStop(0,'rgba(255,255,230,.35)'); beam.addColorStop(1,'rgba(255,255,230,.05)');
+        c.fillStyle = beam; c.beginPath(); c.moveTo(h.x, h.y + 6*s); c.lineTo(tx - 60*s, ty); c.lineTo(tx + 60*s, ty); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(255,255,220,.18)'; c.beginPath(); c.ellipse(tx, ty, 62*s, 14*s, 0, 0, TAU); c.fill();
+        c.save(); c.translate(h.x, h.y); c.scale(h.d*s, s); c.fillStyle = '#08030d';
+        c.beginPath(); c.ellipse(0, 0, 26, 11, 0, 0, TAU); c.fill(); c.fillRect(-58, -4, 40, 5); c.fillRect(-62, -12, 6, 14);
+        c.fillRect(-1, -14, 3, 4); const rot = Math.sin(t*60)*58; c.fillRect(-rot, -15, rot*2, 2.2);
+        c.fillStyle = Math.sin(t*8) > 0 ? '#ff3355' : '#3355ff'; c.beginPath(); c.arc(-60, -12, 2.4, 0, TAU); c.fill(); c.restore();
+        if(!hunt && (h.x < -100 || h.x > W + 100)){ st.heli = null; st.nextHeli = t + rr(14, 26); } }
+      // warm haze + vignette
+      const v = c.createRadialGradient(W/2, H*.55, Math.min(W,H)*.3, W/2, H*.55, Math.max(W,H)*.8); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(20,0,30,.55)');
+      c.fillStyle = v; c.fillRect(0,0,W,H);
+    },
+  },
 });
 
 /* ---------- helpers for Tarkov Raid / Siege Op ---------- */
@@ -2112,6 +2241,29 @@ function drawDrone(c, x, y, k, d, spin){
   c.restore();
 }
 
+function viceCar(c, x, y, k, d, col, cop, t){
+  c.save(); c.translate(x, y); c.scale(d*k, k);
+  // headlight beams + underglow
+  const hb = c.createLinearGradient(44, -8, 150, -8); hb.addColorStop(0, 'rgba(255,250,220,.4)'); hb.addColorStop(1, 'rgba(255,250,220,0)');
+  c.fillStyle = hb; c.beginPath(); c.moveTo(44, -10); c.lineTo(150, -24); c.lineTo(150, 6); c.closePath(); c.fill();
+  if(!cop){ const ug = c.createRadialGradient(0, 2, 0, 0, 2, 60); ug.addColorStop(0, col + 'aa'); ug.addColorStop(1, col + '00'); c.fillStyle = ug; c.fillRect(-60, -6, 120, 16); }
+  // body: low sports coupe / police cruiser
+  c.fillStyle = cop ? '#0b0b12' : '#0a0410';
+  c.beginPath(); c.moveTo(-46, -2); c.lineTo(-46, -12); c.lineTo(-30, -15); c.lineTo(-14, -26); c.lineTo(14, -26); c.lineTo(28, -15); c.lineTo(46, -12); c.lineTo(48, -2); c.closePath(); c.fill();
+  c.strokeStyle = cop ? '#e8e8f0' : col; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-44, -11); c.lineTo(46, -11); c.stroke();
+  c.fillStyle = cop ? '#d7d7e2' : col; c.globalAlpha = .55; c.beginPath(); c.moveTo(-11, -24); c.lineTo(11, -24); c.lineTo(23, -15); c.lineTo(-25, -15); c.closePath(); c.fill(); c.globalAlpha = 1;
+  if(cop){ c.fillStyle = '#e8e8f0'; c.fillRect(-20, -11, 40, 7);
+    const on = Math.sin(t*16) > 0; c.fillStyle = on ? '#ff2244' : '#40101a'; c.fillRect(-12, -30, 11, 4); c.fillStyle = !on ? '#2b6bff' : '#101a40'; c.fillRect(1, -30, 11, 4);
+    const gc = on ? '255,40,70' : '50,110,255', gg = c.createRadialGradient(0, -28, 0, 0, -28, 110); gg.addColorStop(0, `rgba(${gc},.45)`); gg.addColorStop(1, `rgba(${gc},0)`); c.fillStyle = gg; c.fillRect(-110, -138, 220, 220); }
+  c.fillStyle = '#ffeec0'; c.fillRect(44, -11, 4, 3); c.fillStyle = '#ff2050'; c.fillRect(-47, -11, 3, 3);
+  c.fillStyle = '#020104'; for(const wx of [-28, 28]){ c.beginPath(); c.arc(wx, -2, 8, 0, TAU); c.fill(); c.fillStyle = '#3a3448'; c.beginPath(); c.arc(wx, -2, 3.2, 0, TAU); c.fill(); c.fillStyle = '#020104'; }
+  c.restore();
+}
+function viceStar(c, x, y, r, fill, alpha){
+  c.save(); c.globalAlpha = alpha; c.beginPath();
+  for(let i = 0; i < 10; i++){ const a = -Math.PI/2 + i*Math.PI/5, rad = i % 2 ? r*.45 : r; c.lineTo(x + Math.cos(a)*rad, y + Math.sin(a)*rad); }
+  c.closePath(); c.fillStyle = fill ? '#ffffff' : 'rgba(10,0,15,.55)'; c.fill(); c.lineWidth = Math.max(1.2, r*.16); c.strokeStyle = fill ? '#0a0410' : 'rgba(255,255,255,.75)'; c.stroke(); c.restore();
+}
 /* ---------- live extras for a few special themes (tap the background to play) ----------
    arcade: Pac-Man eats dots along the neon grid with the ghosts behind him; tap = power pellet, he turns and eats them
    naruto: ninjas leap across the rooftops; tap = throw a shuriken there (poof of smoke)
@@ -2291,6 +2443,52 @@ function drawDrone(c, x, y, k, d, spin){
       },
       tap(x, y, s){ s.charges.push({ x, y, l: 0 }); if(s.charges.length > 4) s.charges.shift(); },
     },
+    gta6: {
+      init(W, H){ return { stars: 0, last: -99, tapQ: [], cops: [], pops: [], cash: 0, cashShown: 0, banner: null, aim: null, drop: 0, peak: 0, washT: 0 }; },
+      draw(c, W, H, t, s, dt){
+        const k = Math.max(.6, Math.min(1.3, Math.min(W,H)/750)), road = H*.865;
+        for(const q of s.tapQ){ s.last = t; s.aim = q;
+          if(s.stars < 5){ s.stars++; const d = R() < .5 ? 1 : -1; s.cops.push({ d, x: d > 0 ? -140 : W + 140, y: road + (H - road)*(d > 0 ? .78 : .36), v: rr(330, 420)*k }); }
+          s.peak = Math.max(s.peak, s.stars); const got = (rr(2, 9)|0)*500 + s.stars*1000; s.cash += got;
+          s.pops.push({ x: q[0], y: q[1], l: 0, txt: '+$' + got.toLocaleString('en-US') }); }
+        s.tapQ.length = 0;
+        // police chase on the road
+        for(const p of s.cops){ p.x += p.d*p.v*dt; viceCar(c, p.x, p.y, 1.05*k, p.d, '#ffffff', true, t); }
+        s.cops = s.cops.filter(p => p.x > -180 && p.x < W + 180);
+        if(s.stars > 0 && !s.cops.length && R() < dt*.8){ const d = R() < .5 ? 1 : -1; s.cops.push({ d, x: d > 0 ? -140 : W + 140, y: road + (H - road)*(d > 0 ? .78 : .36), v: rr(330, 420)*k }); }
+        // red / blue wash at the screen edges while wanted
+        if(s.stars > 0){ const on = Math.sin(t*9) > 0, a = .12 + s.stars*.05;
+          const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, `rgba(${on ? '255,30,60' : '40,90,255'},${a})`); g.addColorStop(.25, 'rgba(0,0,0,0)'); g.addColorStop(.75, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(${!on ? '255,30,60' : '40,90,255'},${a})`);
+          c.fillStyle = g; c.fillRect(0, 0, W, H); }
+        // losing the cops: after 8 s with no taps the stars blink and drop one by one
+        const quiet = t - s.last, losing = s.stars > 0 && quiet > 8;
+        if(losing){ s.drop += dt; if(s.drop > 2.4){ s.drop = 0; s.stars--; if(!s.stars){
+          s.banner = s.peak >= 3 ? { l: 0, big: 'MISSION PASSED', sub: 'RESPECT +' + (s.peak*20) + '%   $' + s.cash.toLocaleString('en-US') } : { l: 0, big: 'WANTED LEVEL CLEARED', sub: '' }; s.peak = 0; s.aim = null; } } }
+        else s.drop = 0;
+        // HUD: wanted stars + cash (top right, under the page buttons)
+        const r = 11*k, x0 = W - 22*k, y0 = 74*k;
+        for(let i = 0; i < 5; i++){ const lit = i < s.stars, blink = losing && lit && Math.sin(t*12) < 0;
+          viceStar(c, x0 - i*(r*2.3), y0, r, lit && !blink, lit ? 1 : .5); }
+        s.cashShown += (s.cash - s.cashShown)*Math.min(1, dt*4);
+        c.save(); c.font = `900 italic ${20*k|0}px Kanit, Anton, sans-serif`; c.textAlign = 'right'; c.lineWidth = 4*k; c.strokeStyle = '#0a0410';
+        const ct = '$' + Math.round(s.cashShown).toLocaleString('en-US'); c.strokeText(ct, x0 + r, y0 + 34*k); c.fillStyle = '#7dff9a'; c.fillText(ct, x0 + r, y0 + 34*k); c.restore();
+        // +$ pops where you tapped
+        for(const p of s.pops){ p.l += dt; c.save(); c.globalAlpha = Math.max(0, 1 - p.l/1.4); c.font = `900 italic ${22*k|0}px Kanit, Anton, sans-serif`; c.textAlign = 'center';
+          c.lineWidth = 4*k; c.strokeStyle = '#0a0410'; c.strokeText(p.txt, p.x, p.y - p.l*60*k); c.fillStyle = '#7dff9a'; c.fillText(p.txt, p.x, p.y - p.l*60*k); c.restore(); }
+        s.pops = s.pops.filter(p => p.l < 1.4);
+        // MISSION PASSED banner
+        if(s.banner){ const b = s.banner; b.l += dt; const a = Math.min(1, b.l*3)*Math.max(0, 1 - Math.max(0, b.l - 3.2)/.6), z = 1 + Math.max(0, .25 - b.l)*1.6;
+          c.save(); c.globalAlpha = a; c.translate(W/2, H*.42); c.scale(z, z); c.textAlign = 'center';
+          c.fillStyle = 'rgba(10,0,18,.55)'; c.fillRect(-W, -46*k, W*2, 84*k);
+          c.font = `900 italic ${Math.min(64, W/11)*k|0}px Kanit, Anton, sans-serif`; const g = c.createLinearGradient(-200*k, 0, 200*k, 0); g.addColorStop(0, '#ff4fb4'); g.addColorStop(.5, '#ffb347'); g.addColorStop(1, '#ffe27a');
+          c.lineWidth = 6*k; c.strokeStyle = '#0a0410'; c.strokeText(b.big, 0, 8*k); c.fillStyle = g; c.fillText(b.big, 0, 8*k);
+          if(b.sub){ c.font = `700 ${15*k|0}px Kanit, sans-serif`; c.fillStyle = '#fff'; c.fillText(b.sub, 0, 32*k); }
+          c.restore(); if(b.l > 3.8) s.banner = null; }
+        if(t < 14 && !s.stars){ c.save(); c.globalAlpha = Math.max(0, Math.min(1, (14 - t)/3))*(.55 + .45*Math.sin(t*4)); c.fillStyle = '#ffd1ee'; c.font = `900 italic ${15*k|0}px Kanit, sans-serif`; c.textAlign = 'center';
+          c.fillText('TAP TO RAISE YOUR WANTED LEVEL', W/2, H*.955); c.restore(); }
+      },
+      tap(x, y, s){ s.tapQ.push([x, y]); },
+    },
   };
   function siegeBoom(s, x, y, k){
     const pts = []; for(let i = 0; i < 14; i++){ const a = i/14*TAU; pts.push([Math.cos(a)*rr(22,40)*k, Math.sin(a)*rr(18,34)*k]); }
@@ -2383,6 +2581,7 @@ const CURSORS = {
   cursed: [`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="rgba(139,92,255,.3)"/><g transform="translate(17 13) scale(.55) translate(-16 -16)"><path d="M16 16 m0 -1.5 a1.5 1.5 0 1 1 -1.5 1.5 a3.5 3.5 0 1 1 3.5 3.5 a5.5 5.5 0 1 1 -5.5 -5.5 a7.5 7.5 0 1 1 7.5 7.5 a9.5 9.5 0 1 1 -9.5 -9.5" fill="none" stroke="#111" stroke-width="5.5" stroke-linecap="round"/><path d="M16 16 m0 -1.5 a1.5 1.5 0 1 1 -1.5 1.5 a3.5 3.5 0 1 1 3.5 3.5 a5.5 5.5 0 1 1 -5.5 -5.5 a7.5 7.5 0 1 1 7.5 7.5 a9.5 9.5 0 1 1 -9.5 -9.5" fill="none" stroke="#b79bff" stroke-width="3" stroke-linecap="round"/></g><circle cx="16" cy="16" r="2.4" fill="#00e5ff" stroke="#111" stroke-width=".9"/>`, 16, 16],
   hero: [`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><polygon points="16,1.5 20,11.5 30.5,12.3 22.5,19.2 25,29.8 16,24 7,29.8 9.5,19.2 1.5,12.3 12,11.5" fill="#ffd23f" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 13 L15 9" stroke="#fff6c4" stroke-width="2" stroke-linecap="round"/></svg>`, 16, 16],
   gotham: [`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M16 10 L14.5 7.5 L13.8 10.5 C11 9 6 8.5 1.5 11.5 C5 12.5 6.5 15 6 18 C8.5 16.5 11 17 12.5 19.5 C13.5 18 14.8 17.6 16 19 C17.2 17.6 18.5 18 19.5 19.5 C21 17 23.5 16.5 26 18 C25.5 15 27 12.5 30.5 11.5 C26 8.5 21 9 18.2 10.5 L17.5 7.5Z" fill="#111" stroke="#ffc53d" stroke-width="1.4" stroke-linejoin="round"/></svg>`, 16, 13],
+  gta6: [`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="10" fill="none" stroke="#0a0410" stroke-width="4.5"/><circle cx="16" cy="16" r="10" fill="none" stroke="#ff4fb4" stroke-width="2.2"/><path d="M16 1v8M16 23v8M1 16h8M23 16h8" stroke="#0a0410" stroke-width="4"/><path d="M16 2v7M16 23v7M2 16h7M23 16h7" stroke="#3ee6d0" stroke-width="1.8"/><circle cx="16" cy="16" r="2" fill="#fff" stroke="#0a0410" stroke-width="1"/></svg>`, "16 16"],
 };
 Object.assign(CURSORS, {
   chainsaw: [`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><g transform="translate(16 16)"><polygon points="0,-15 3,-11 7.5,-13 7.8,-8.5 12.5,-7.5 10.5,-3.5 15,0 10.5,3.5 12.5,7.5 7.8,8.5 7.5,13 3,11 0,15 -3,11 -7.5,13 -7.8,8.5 -12.5,7.5 -10.5,3.5 -15,0 -10.5,-3.5 -12.5,-7.5 -7.8,-8.5 -7.5,-13 -3,-11" fill="#c9c9c9" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/><circle r="6" fill="#ff6b1a" stroke="#111" stroke-width="1.2"/><circle r="2" fill="#111"/></g></svg>`, 16, 16],
