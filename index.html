@@ -854,7 +854,7 @@ const CONFIG = {
     dragon:      { character: ["chars/dragon.webp", "chars/dragon_knight.webp"], side: "right", background: "" },
     tarkov:      { character: ["chars/tarkov_girl.webp"], side: "right", background: "" },
     siege:       { character: ["chars/r6_frost.webp", "chars/r6_maverick.webp", "chars/r6_sledge.webp"], logo: "chars/r6_logo.webp", side: "right", background: "" },
-    gta6:        { character: ["chars/gta6_tyler.webp", "chars/gta6_girl.webp", "chars/gta6_guy.webp"], side: "right", background: "" },
+    gta6:        { character: ["chars/gta6_tyler.webp", "chars/gta6_liora.webp"], side: "right", background: "" },
   },
 
   // ---- Discord (live once hosted online) ----
@@ -2278,8 +2278,7 @@ function viceCar(c, x, y, k, d, col, cop, t){
 }
 const GTA_LINES = {
   Tyler: ["Welcome to Leonida.", "Lost? Ocean Drive's that way.", "Five stars? Easy.", "Grab the keys, we're going for a drive.", "Tap the city. See what happens.", "Took them long enough to drop this game.", "Try typing FIREWORKS."],
-  Mia: ["Don't just stand there, tap something.", "Sunset's better from the beach.", "Cops again? Keep tapping.", "Cute page, right?"],
-  Rico: ["Car's outside. Let's roll.", "Five stars and I'm still chillin'.", "Mission? Already passed it.", "Type MONEY, trust me."],
+  Liora: ["Babe, the cops are right behind us 💜", "Sunset on Ocean Drive? Perfect date.", "Don't just stand there, tap something.", "Five stars looks good on you.", "I picked these sunglasses for you.", "Psst... type MONEY.", "Take me for a drive, handsome."],
 };
 const GTA_CHEATS = { fireworks: 'Fireworks over the bay', money: '+$1,000,000', wanted: 'Five stars', peace: 'Wanted level cleared', day: 'Daytime', sunset: 'Sunset', night: 'Night time' };
 function gtaCheat(s, code, t){
@@ -2491,7 +2490,7 @@ function viceStar(c, x, y, r, fill, alpha){
         s.tapQ = s.tapQ.filter(q => {
           const ch = document.getElementById('chara'), r = ch && ch.getBoundingClientRect(), src = ch ? ch.getAttribute('src') || '' : '';
           if(r && r.width && q[0] > r.left + r.width*.15 && q[0] < r.right - r.width*.15 && q[1] > r.top && q[1] < r.bottom && /gta6_/.test(src)){
-            const who = /tyler/.test(src) ? 'Tyler' : /girl/.test(src) ? 'Mia' : 'Rico', L = GTA_LINES[who]; let line;
+            const who = /liora/.test(src) ? 'Liora' : 'Tyler', L = GTA_LINES[who]; let line;
             do line = L[R()*L.length|0]; while(L.length > 1 && s.sub && s.sub.txt === line);
             s.sub = { who, txt: line, l: 0 }; return false; }
           if(q[0] > W - 170*k && q[1] > 74*k + 42*k && q[1] < 74*k + 64*k){ const cyc = ['day','sunset','night'], cur = (sceneState && sceneState.mode) || 'sunset'; gtaCheat(s, cyc[(cyc.indexOf(cur) + 1) % 3], t); return false; }
