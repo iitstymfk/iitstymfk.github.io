@@ -2087,7 +2087,7 @@ Object.assign(SCENES, {
       const s = Math.min(W,H)/800, hz = H*.6, sand = H*.79, road = H*.865;
       // sky follows the real time in Leonida (Miami): day 7-17, sunset 17-20, night; cheats "day" / "sunset" / "night" override it
       const lh = (() => { try{ return +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date()); }catch(e){ return 18; } })();
-      const mode = window.gtaSky || (lh >= 7 && lh < 17 ? 'day' : lh >= 17 && lh < 20 ? 'sunset' : 'night');
+      const mode = window.gtaSky || XTRA().sky || (lh >= 7 && lh < 17 ? 'day' : lh >= 17 && lh < 20 ? 'sunset' : 'night');
       const P = {
         sunset: { sky: ['#14052b','#3d0c57','#a5246e','#ff6a4a','#ffc06a'], stars: 70, sea: ['#5d1a5e','#2a0c45','#120628'], sand: ['#4b2346','#2a1230'], city: ['#220a33','#170622'], win: .32, cloud: ['255,120,170','120,40,120'] },
         day:    { sky: ['#1d6fd1','#3d9be8','#7fcdf2','#bfeaff','#fff1d0'], stars: 0, sea: ['#2bb3cf','#1286b0','#0a557f'], sand: ['#f1d9a6','#cfae78'], city: ['#6f86a6','#52688a'], win: .04, cloud: ['255,255,255','235,245,255'] },
@@ -2276,13 +2276,15 @@ function viceCar(c, x, y, k, d, col, cop, t){
   c.fillStyle = '#020104'; for(const wx of [-28, 28]){ c.beginPath(); c.arc(wx, -2, 8, 0, TAU); c.fill(); c.fillStyle = '#3a3448'; c.beginPath(); c.arc(wx, -2, 3.2, 0, TAU); c.fill(); c.fillStyle = '#020104'; }
   c.restore();
 }
+// ✨ Extras tab (2026-12-18): per-theme extras saved in themeEdits[theme].extras
+const XTRA = () => { try{ return ((EDITS[themeKey] || {}).extras) || {}; }catch(e){ return {}; } };
 const GTA_LINES = {
   Tyler: ["Welcome to Leonida.", "Lost? Ocean Drive's that way.", "Five stars? Easy.", "Grab the keys, we're going for a drive.", "Tap the city. See what happens.", "Took them long enough to drop this game.", "Try typing FIREWORKS."],
   Liora: ["Babe, the cops are right behind us 💜", "Sunset on Ocean Drive? Perfect date.", "Don't just stand there, tap something.", "Five stars looks good on you.", "I picked these sunglasses for you.", "Psst... type MONEY.", "Take me for a drive, handsome."],
 };
 const GTA_CHEATS = { fireworks: 'Fireworks over the bay', money: '+$1,000,000', wanted: 'Five stars', peace: 'Wanted level cleared', day: 'Daytime', sunset: 'Sunset', night: 'Night time' };
 function gtaCheat(s, code, t){
-  s.cheat = { txt: GTA_CHEATS[code], l: 0 };
+  s.cheat = { txt: (XTRA().cheats || {})[code] || GTA_CHEATS[code], l: 0 };
   if(code === 'fireworks') s.fwQ += 14;
   if(code === 'money'){ s.cash += 1000000; s.pops.push({ x: innerWidth/2, y: innerHeight*.5, l: 0, txt: '+$1,000,000' }); }
   if(code === 'wanted'){ s.stars = 5; s.peak = 5; s.last = t; }
@@ -2490,7 +2492,7 @@ function viceStar(c, x, y, r, fill, alpha){
         s.tapQ = s.tapQ.filter(q => {
           const ch = document.getElementById('chara'), r = ch && ch.getBoundingClientRect(), src = ch ? ch.getAttribute('src') || '' : '';
           if(r && r.width && q[0] > r.left + r.width*.15 && q[0] < r.right - r.width*.15 && q[1] > r.top && q[1] < r.bottom && /gta6_/.test(src)){
-            const who = /liora/.test(src) ? 'Liora' : 'Tyler', L = GTA_LINES[who]; let line;
+            const who = /liora/.test(src) ? 'Liora' : 'Tyler', L = ((XTRA().lines || {})[who] || []).filter(x => x && x.trim()).length ? XTRA().lines[who].filter(x => x && x.trim()) : GTA_LINES[who]; let line;
             do line = L[R()*L.length|0]; while(L.length > 1 && s.sub && s.sub.txt === line);
             s.sub = { who, txt: line, l: 0 }; return false; }
           if(q[0] > W - 170*k && q[1] > 74*k + 42*k && q[1] < 74*k + 64*k){ const cyc = ['day','sunset','night'], cur = (sceneState && sceneState.mode) || 'sunset'; gtaCheat(s, cyc[(cyc.indexOf(cur) + 1) % 3], t); return false; }
@@ -2612,8 +2614,8 @@ function viceStar(c, x, y, r, fill, alpha){
     S.build = function(bk, f, W, H){ const st = b.call(this, bk, f, W, H) || {}; st.live = L.init(W, H); st.liveT = null; return st; };
     S.top = function(c, W, H, t, st){ tp.call(this, c, W, H, t, st);
       if(!st.live) return; const dt = st.liveT == null ? 0 : Math.min(.05, Math.max(0, t - st.liveT)); st.liveT = t;
-      try{ L.draw(c, W, H, t, st.live, dt); }catch(e){} };
-    S.tap = (x, y, st) => { if(st && st.live) L.tap(x, y, st.live); };
+      if(XTRA().tapOff) return; try{ L.draw(c, W, H, t, st.live, dt); }catch(e){} };
+    S.tap = (x, y, st) => { if(st && st.live && !XTRA().tapOff) L.tap(x, y, st.live); };
   }
   addEventListener('pointerdown', e => {
     if(!useCanvas || !sceneState || !tappable(e) || document.body.classList.contains('decoEdit') || document.body.classList.contains('dragChar')) return;
@@ -2716,6 +2718,7 @@ function loadEdits(d){
   EDITS = d.themeEdits || {}; CUSTOM = d.customThemes || {};
   for(const k of new Set([...Object.keys(CUSTOM), ...Object.keys(EDITS)])) rebuildTheme(k);
   buildThemeMenu();
+  try{ window.vcPhone && vcPhone.apply(); }catch(e){}   // ✨ Extras: phone edits
 }
 const _fonts = new Set();
 function loadFont(css){
@@ -4822,6 +4825,125 @@ ${img ? `<meta property="og:image" content="${attr(img)}">\n` : ''}<meta name="t
     window._peOpen = openPE;
   }
 
+  /* ---------- ✨ Extras tab (2026-12-18, Tyler: "edit the phone and all the extra stuff my bio themes have")
+     Only things no other tab already edits: tap mini-games, GTA lines / cheat popups / sky, and the whole Vice City phone
+     (accounts, posts, texts, jobs, Photos app, Camera panorama + stickers). Saved in themeEdits[theme].extras. ---------- */
+  {
+    const TAPPERS = ['arcade', 'naruto', 'dragon', 'tarkov', 'siege', 'gta6'];
+    const CHEATS = { fireworks: 'Fireworks over the bay', money: '+$1,000,000', wanted: 'Five stars', peace: 'Wanted level cleared', day: 'Daytime', sunset: 'Sunset', night: 'Night time' };
+    const X = () => (W.extras = W.extras || {}), PH = () => (X().phone = X().phone || {});
+    const VP = () => window.vcPhone, B = () => VP().base;
+    const xOpen = {}; let xAcct = 'liora', xChat = 'liora', upCtx = null;
+    const isGta = () => baseOf(themeKey) === 'gta6' || themeKey === 'gta6';
+    const thumb = src => src ? `<img src="${esc(asset(src))}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:7px;flex:none">` : '<span style="width:44px;text-align:center;font-size:22px">🎬</span>';
+    const sec = (id, title, body) => `<details class="fx" data-xsec="${id}" ${xOpen[id] ? 'open' : ''}><summary><b>${title}</b></summary>${body}</details>`;
+    const xi = (path, val, ph = '', type = 'text') => `<input type="${type}" data-x="${path}" value="${esc(val ?? '')}" placeholder="${esc(ph)}">`;
+    const xta = (path, lines, ph = '', rows = 4) => `<textarea data-x="${path}" data-xt="lines" rows="${rows}" placeholder="${esc(ph)}">${esc((lines || []).join('\n'))}</textarea>`;
+    const xck = (path, on, label, inv) => `<label class="ef" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" data-x="${path}" data-xt="${inv ? 'notbool' : 'bool'}" ${on ? 'checked' : ''}><span>${label}</span></label>`;
+    const get = (path) => path.split('.').reduce((o, k) => o == null ? o : o[k], X());
+    TABS.extras = function(){
+      const x = X(), out = [];
+      const tapK = TAPPERS.find(k => k === themeKey || baseOf(themeKey) === k || sceneOf(themeKey) === k);
+      if(tapK) out.push(sec('tap', '🎮 Tap mini-game', `<p>Tapping the background plays a little game on this theme.</p>${xck('tapOff', !x.tapOff, 'Mini-game on', true)}`));
+      if(isGta()){
+        const L = x.lines || {};
+        out.push(sec('lines', '💬 What Tyler & Liora say when tapped', `<p>One line per row. Leave empty to use the built-in lines.</p>
+          ${row('Tyler', xta('lines.Tyler', L.Tyler, 'Welcome to Leonida.'))}${row('Liora', xta('lines.Liora', L.Liora, 'Babe, the cops are right behind us 💜'))}`));
+        out.push(sec('cheats', '🕹️ Cheat popups (type the word on the page)', Object.entries(CHEATS).map(([k, v]) => row(k.toUpperCase(), xi('cheats.' + k, (x.cheats || {})[k], v))).join('')));
+        out.push(sec('sky', '🌅 Sky', row('Time of day', `<select data-x="sky"><option value="">Real Vice City time (like now)</option>${['day','sunset','night'].map(k => `<option value="${k}" ${x.sky === k ? 'selected' : ''}>Always ${k}</option>`).join('')}</select>`)));
+      }
+      if(isGta() && VP()){
+        const ph = x.phone || {}, base = B();
+        // accounts
+        const ak = Object.keys(base.A).concat(Object.keys(ph.accounts || {}).filter(k => !base.A[k]));
+        if(!ak.includes(xAcct)) xAcct = ak[0];
+        const a = Object.assign({}, base.A[xAcct] || {}, (ph.accounts || {})[xAcct] || {});
+        const posts = base.POSTS.filter(p => p.a === xAcct), pe = ph.posts || {}, added = (ph.added || []).map((p, i) => [p, i]).filter(([p]) => p.a === xAcct);
+        out.push(sec('acct', '📱 Snapmatic accounts & posts', `
+          ${xck('phone.off', !ph.off, 'Show the phone button', true)}
+          ${row('Account', `<select id="xAcct">${ak.map(k => `<option value="${k}" ${k === xAcct ? 'selected' : ''}>@${esc((base.A[k] || (ph.accounts || {})[k] || {}).h || k)}</option>`).join('')}</select>`)}
+          <div class="pair" style="align-items:center">${thumb(a.av)}${up('vcav', 'New profile picture', 'image/*').replace('data-up=', 'data-xctx="' + xAcct + '" data-up=')}</div>
+          ${row('Name', xi(`phone.accounts.${xAcct}.n`, a.n))}${row('Bio', xi(`phone.accounts.${xAcct}.bio`, a.bio))}${row('Followers', xi(`phone.accounts.${xAcct}.fol`, a.fol, '1.2M'))}
+          <hr><b>Posts by @${esc(a.h || xAcct)}</b>
+          ${added.map(([p, i]) => `<div class="fx on"><div class="pair" style="align-items:center">${thumb(p.src)}<b>New post</b><button class="wbtn danger" data-xdel="added:${i}" style="width:auto">✕ Remove</button></div>
+            ${row('Caption', xi(`phone.added.${i}.cap`, p.cap))}${row('Place', xi(`phone.added.${i}.loc`, p.loc))}${row('Likes', xi(`phone.added.${i}.likes`, p.likes, '', 'number'))}</div>`).join('')}
+          ${posts.map(p => { const o = Object.assign({}, p, pe[p.id] || {}); return `<div class="fx on"><div class="pair" style="align-items:center">${thumb(p.img ? VP().media + p.img + '.webp' : p.src)}${xck(`phone.posts.${p.id}.hide`, o.hide, 'Hide this post')}</div>
+            ${row('Caption', xi(`phone.posts.${p.id}.cap`, o.cap))}${row('Place', xi(`phone.posts.${p.id}.loc`, o.loc))}${row('Likes', xi(`phone.posts.${p.id}.likes`, o.likes, '', 'number'))}</div>`; }).join('')}
+          ${up('vcpost', 'Add a photo post for @' + (a.h || xAcct), 'image/*').replace('data-up=', 'data-xctx="' + xAcct + '" data-up=')}`));
+        // texts
+        const ck = Object.keys(base.C); if(!ck.includes(xChat)) xChat = ck[0];
+        out.push(sec('texts', '💬 Messages', `${row('Who texts you', `<select id="xChat">${ck.map(k => `<option value="${k}" ${k === xChat ? 'selected' : ''}>${esc(base.C[k].n)}</option>`).join('')}</select>`)}
+          ${row('Their name', xi(`phone.contacts.${xChat}.n`, ((ph.contacts || {})[xChat] || {}).n || base.C[xChat].n))}
+          ${row('Texts they send (one per line)', xta(`phone.texts.${xChat}`, (ph.texts || {})[xChat] || base.LINES[xChat], '', 6))}
+          ${row('Your quick replies (one per line)', xta('phone.replies', ph.replies || base.ME, '', 4))}`));
+        // jobs
+        const je = ph.jobs || {};
+        out.push(sec('jobs', '💼 Jobs', base.JOBS.map(j => { const o = Object.assign({}, j, je[j.id] || {}); return `<div class="fx on">${xck(`phone.jobs.${j.id}.hide`, o.hide, 'Hide this job')}
+          ${row('Title', xi(`phone.jobs.${j.id}.t`, o.t))}${row('What happens', xi(`phone.jobs.${j.id}.p`, o.p))}${row('Pay ($)', xi(`phone.jobs.${j.id}.pay`, o.pay, '', 'number'))}</div>`; }).join('')));
+        // photos app
+        const photos = ph.photos || base.P;
+        out.push(sec('photos', '🌸 Photos app', photos.map((p, i) => `<div class="fx on"><div class="pair" style="align-items:center">${thumb(p.src)}<button class="wbtn danger" data-xdel="photos:${i}" style="width:auto">✕ Remove</button></div>
+          ${row('Caption', `<input type="text" data-x="phone.photos.${i}.cap" data-xinit="photos" value="${esc(String(p.cap || '').replace(/<[^>]+>/g, ''))}">`)}</div>`).join('') + up('vcphoto', 'Add a photo', 'image/*')));
+        // camera
+        const cam = ph.cam || {}, stk = cam.stickers || base.CAM.stickers;
+        out.push(sec('cam', '📷 Camera (panorama + chaos stickers)', `<p>The wide street picture you look around in. Stickers sit on top; "Depth" above 1 slides faster (closer to you).</p>
+          <div class="pair" style="align-items:center">${thumb(cam.bg || base.CAM.bg)}${up('vccambg', 'New panorama picture', 'image/*')}</div>
+          ${stk.map((t, i) => `<div class="fx on"><div class="pair" style="align-items:center">${thumb(t.src)}<span>${esc(t.name || 'Sticker ' + (i + 1))}</span><button class="wbtn danger" data-xdel="stk:${i}" style="width:auto">✕</button></div>
+            ${[['x', 'Across the street (%)', 0, 100, .5], ['y', 'Up from the bottom (%)', -10, 70, 1], ['h', 'Size (%)', 5, 100, 1], ['d', 'Depth', .6, 1.6, .05]].map(([k, l, mn, mx, s2]) =>
+              row(l, `<input type="range" data-x="phone.cam.stickers.${i}.${k}" data-xt="num" data-xinit="stk" min="${mn}" max="${mx}" step="${s2}" value="${t[k] ?? ({ x: 50, y: 0, h: 40, d: 1 })[k]}">`)).join('')}
+            ${row('Moves', `<select data-x="phone.cam.stickers.${i}.anim" data-xinit="stk">${Object.entries({ '': 'Still', bob: 'Bob', shake: 'Shake', hover: 'Hover', flick: 'Flicker (fire)' }).map(([k, v]) => `<option value="${k}" ${(t.anim || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`)}
+            ${xck(`phone.cam.stickers.${i}.flip`, t.flip, 'Mirror it').replace('data-xt="bool"', 'data-xt="bool" data-xinit="stk"')}</div>`).join('')}
+          ${up('vcstk', 'Add a sticker (see-through PNG works best)', 'image/*')}
+          ${cam.bg || cam.stickers ? '<button class="wbtn" id="xCamReset">↺ Back to the original camera</button>' : ''}`));
+      }
+      if(!out.length) out.push('<p>This theme has no extra moving parts to edit. The GTA 6 theme has the most (phone, lines, cheats, camera); arcade, naruto, dragon, tarkov and siege have tap games.</p>');
+      return `<p>Extra things this theme has that the other tabs don't cover.</p>` + out.join('');
+    };
+    // make copies of the built-in lists the first time one of their items is edited
+    const initList = (which) => { const ph = PH();
+      if(which === 'photos' && !ph.photos) ph.photos = JSON.parse(JSON.stringify(B().P));
+      if(which === 'stk'){ ph.cam = ph.cam || {}; if(!ph.cam.stickers) ph.cam.stickers = JSON.parse(JSON.stringify(B().CAM.stickers)); } };
+    const put = (path, v) => { const ks = path.split('.'); let o = X(); for(let i = 0; i < ks.length - 1; i++) o = o[ks[i]] = o[ks[i]] || (/^\d+$/.test(ks[i + 1]) ? [] : {}); o[ks.at(-1)] = v; };
+    const xChanged = (full) => { const ph = W.extras && W.extras.phone; if(ph && !Object.keys(ph).length) delete W.extras.phone; if(W.extras && !Object.keys(W.extras).length) delete W.extras;
+      changed(full ? undefined : 'light'); try{ VP() && VP().apply(); }catch(e){} };
+    const onX = (e) => { const el = e.target, path = el.dataset.x; if(!path) return;
+      if(el.dataset.xinit) initList(el.dataset.xinit);
+      const t = el.dataset.xt; let v = t === 'bool' ? el.checked : t === 'notbool' ? !el.checked : t === 'lines' ? el.value.split('\n').map(s => s.trim()).filter(Boolean) : t === 'num' || el.type === 'number' ? +el.value : el.value;
+      if(path.startsWith('phone.photos.') && path.endsWith('.cap')) v = esc(v);
+      if((t === 'lines' && !v.length) || v === '' || v === false){ const ks = path.split('.'), last = ks.pop(), o = ks.reduce((q, k) => q && q[k], X());
+        if(o && !Array.isArray(o)){ if(t === 'bool' || t === 'notbool' || t === 'lines' || !/\.cap$|\.loc$/.test(path)) delete o[last]; else o[last] = v; } else if(o) o[last] = v; }
+      else put(path, v);
+      xChanged(path === 'sky' || path === 'tapOff'); };
+    $('epBody').addEventListener('input', e => { if(tab === 'extras' && e.target.dataset.x && e.target.tagName !== 'SELECT' && e.target.type !== 'checkbox') onX(e); });
+    $('epBody').addEventListener('change', e => { if(tab !== 'extras') return;
+      if(e.target.id === 'xAcct'){ xAcct = e.target.value; return render(); }
+      if(e.target.id === 'xChat'){ xChat = e.target.value; return render(); }
+      if(e.target.dataset.x && (e.target.tagName === 'SELECT' || e.target.type === 'checkbox')) onX(e); });
+    $('epBody').addEventListener('change', e => { if(e.target.dataset.up) upCtx = e.target.dataset.xctx || null; }, true);
+    $('epBody').addEventListener('toggle', e => { const d = e.target.closest && e.target.closest('[data-xsec]'); if(d) xOpen[d.dataset.xsec] = d.open; }, true);
+    $('epBody').addEventListener('click', e => { if(tab !== 'extras') return;
+      const d = e.target.closest('[data-xdel]'); if(d){ const [w, i] = d.dataset.xdel.split(':'), ph = PH();
+        if(w === 'added') ph.added.splice(+i, 1);
+        if(w === 'photos'){ initList('photos'); ph.photos.splice(+i, 1); }
+        if(w === 'stk'){ initList('stk'); ph.cam.stickers.splice(+i, 1); }
+        xChanged(); return render(); }
+      if(e.target.id === 'xCamReset'){ delete PH().cam; xChanged(); render(); } });
+    Object.assign(LIMITS, { vcav: 240, vcpost: 900, vcphoto: 1400, vccambg: 4096, vcstk: 1000 });
+    const _pu = window._plusUpload;
+    window._plusUpload = (kind, path) => {
+      if(!/^vc(av|post|photo|cambg|stk)$/.test(kind)) return _pu ? _pu(kind, path) : false;
+      const ph = PH();
+      if(kind === 'vcav'){ const k = upCtx || xAcct; ph.accounts = ph.accounts || {}; ph.accounts[k] = Object.assign(ph.accounts[k] || {}, { av: path }); }
+      if(kind === 'vcpost'){ const k = upCtx || xAcct; ph.added = ph.added || []; ph.added.unshift({ id: 'my_' + Date.now().toString(36), a: k, src: path, loc: 'Vice City', likes: 1000 + (Math.random() * 90000 | 0), cap: '', cm: [] }); }
+      if(kind === 'vcphoto'){ initList('photos'); ph.photos.unshift({ src: path, cap: '' }); }
+      if(kind === 'vccambg'){ ph.cam = ph.cam || {}; ph.cam.bg = path; }
+      if(kind === 'vcstk'){ initList('stk'); ph.cam.stickers.push({ src: path, x: 50, y: 0, h: 40, d: 1.1, name: 'My sticker' }); }
+      upCtx = null; xChanged(); setTimeout(render, 50); return true;
+    };
+    const tb = document.createElement('button'); tb.dataset.tab = 'extras'; tb.textContent = '✨ Extras';
+    const tabsEl = document.querySelector('#editPanel .epTabs'); tabsEl.insertBefore(tb, tabsEl.querySelector('[data-tab=theme]') || null);
+  }
+
   /* ---------- open / close / save / undo ---------- */
   if(window.SITEF && !document.querySelector('#editPanel .epTabs [data-tab=site]')){ const tb = document.createElement('button'); tb.dataset.tab = 'site'; tb.textContent = 'Site'; document.querySelector('#editPanel .epTabs').appendChild(tb); }
   $('editBtn').style.display = 'grid';
@@ -5442,7 +5564,7 @@ window.theater = { open: ownerPanel, join: joinBox, leave };
 })();
 </script>
 <!-- Vice City Nights phone (gta6 only): Snapmatic, Messages, Jobs, Photos - 2026-12-18 (was the 3-photo phone; that is now the Photos app) -->
-<link rel="stylesheet" href="vcphone/phone.css?v=2">
-<script src="vcphone/phone.js?v=6" defer></script>
+<link rel="stylesheet" href="vcphone/phone.css?v=3">
+<script src="vcphone/phone.js?v=7" defer></script>
 </body>
 </html>

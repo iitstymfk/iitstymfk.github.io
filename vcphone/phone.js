@@ -166,6 +166,7 @@ document.body.insertAdjacentHTML('beforeend', `
       <button class="ap" data-go="vcMsg"><i style="background:linear-gradient(#5df27a,#1fbf43)">💬</i>Messages<span class="bd" id="vcMsgBd"></span></button>
       <button class="ap" data-go="vcJob"><i style="background:linear-gradient(#ffd166,#ff9a3c)">💼</i>Jobs<span class="bd" id="vcJobBd"></span></button>
       <button class="ap" data-go="vcPhotos"><i style="background:linear-gradient(#fff,#ddd);color:#000">🌸</i>Photos</button>
+      <button class="ap" data-go="vcCam"><i style="background:linear-gradient(#3a3a46,#111);color:#fff">📷</i>Camera</button>
     </div>
     <div class="dock">
       <button class="ap" data-go="vcSnap"><i style="background:linear-gradient(45deg,#ffd166,#ff4fb4,#9b5cff)">📸</i></button>
@@ -184,6 +185,10 @@ document.body.insertAdjacentHTML('beforeend', `
     <div class="shot"><img id="vcImg" alt=""><div class="heart" id="vcHeart">💜</div><div class="cap" id="vcCap"></div></div>
     <div class="likes" id="vcLikes"></div>
     <div class="nav"><button id="vcPrev" aria-label="Previous">‹</button><div class="dots" id="vcDots"></div><button id="vcNext" aria-label="Next">›</button></div></div>
+  <div class="scr" id="vcCam"><div class="hd"><button class="bk" data-home>‹</button><div class="tt">Camera</div><button class="camMo" id="vcGyro" title="Turn the phone to look around">🧭</button></div>
+    <div class="pano" id="vcPano"><div class="panoIn" id="vcPanoIn"></div>
+      <div class="camTop"><span class="rec">● LIVE · VICE CITY</span><span id="vcCamTip">drag or turn your phone to look around</span></div>
+      <div class="camBot"><button id="vcShutter" aria-label="Take a photo"></button></div><div class="flash" id="vcFlash"></div></div></div>
   <div class="passed" id="vcPassed"><div>MISSION PASSED<small id="vcPay"></small></div></div>
   <div class="homebar" data-home></div>
 </div></div>`);
@@ -197,7 +202,7 @@ function go(id){
   document.querySelectorAll('#vcPhone .scr').forEach(s => s.classList.toggle('on', s.id === id)); cur = id;
   document.querySelectorAll('#vcPhone video').forEach(v => { if(!v.closest('.scr.on')) v.pause(); });
   if(id === 'vcSnap'){ feed(); setTimeout(watchVids, 50); }
-  if(id === 'vcMsg') threads(); if(id === 'vcJob') jobs(); if(id === 'vcPhotos') show(pi);
+  if(id === 'vcMsg') threads(); if(id === 'vcJob') jobs(); if(id === 'vcPhotos') show(pi); if(id === 'vcCam') cam();
 }
 function badges(){
   const j = jobsOn.filter(x => !jobsDone.includes(x)).length;
@@ -379,12 +384,98 @@ shot.addEventListener('pointerup', e => {
   if(Math.abs(dx) > 40){ show(pi + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); return; }
   const t = Date.now(); if(t - plast < 320){ pliked[pi] = !pliked[pi]; SV('vcLiked', pliked); const h = $('vcHeart'); h.classList.remove('pop'); void h.offsetWidth; if(pliked[pi]) h.classList.add('pop'); show(pi); } plast = t;
 });
+/* ---------------- Camera (2026-12-18, Tyler): stand in Vice City holding the phone up. Drag (PC) or turn the phone (gyro) to look
+   around a wide street; the chaos is cut-out stickers on top (closer ones slide a bit faster = depth). Editable in ✏️ Edit → Extras. */
+const CAM = { bg: M + 'cam_bg.webp', stickers: [
+  { name: 'heli', src: M + 'cam_heli.webp', x: 30, y: 64, h: 22, d: 0.8, anim: 'hover' },
+  { name: 'boom', src: M + 'cam_boom.webp', x: 72, y: 34, h: 30, d: 0.85, anim: 'flick' },
+  { name: 'armored', src: M + 'cam_armored.webp', x: 11, y: 4, h: 30, d: 0.9 },
+  { name: 'cash', src: M + 'cam_cash.webp', x: 19, y: 0, h: 18, d: 1.15 },
+  { name: 'bankL', src: M + 'cam_bankL.webp', x: 25, y: 0, h: 50, d: 1.2, anim: 'bob' },
+  { name: 'bankS', src: M + 'cam_bankS.webp', x: 34, y: 0, h: 50, d: 1.25, anim: 'bob' },
+  { name: 'cops', src: M + 'cam_cops.webp', x: 44, y: 2, h: 42, d: 1.05 },
+  { name: 'tyler', src: M + 'cam_tyler.webp', x: 54, y: 0, h: 54, d: 1.3, anim: 'bob' },
+  { name: 'carjack', src: M + 'cam_carjack.webp', x: 65, y: 5, h: 40, d: 1.0 },
+  { name: 'copcar', src: M + 'cam_copcar.webp', x: 79, y: 0, h: 50, d: 1.15 },
+  { name: 'dirtbike', src: M + 'cam_dirtbike.webp', x: 88, y: 0, h: 44, d: 1.25, anim: 'shake' },
+  { name: 'gator', src: M + 'cam_gator.webp', x: 97, y: 0, h: 30, d: 1.1 }
+] };
+let camX = .5, camBuilt = '', gyroOn = false, gyro0 = null, camX0 = .5;
+function camLayout(){
+  const pin = $('vcPanoIn'), view = $('vcPano'); if(!pin || !view.clientWidth) return;
+  const bg = pin.querySelector('.cbg'); if(!bg || !bg.naturalWidth) return;
+  const vh = view.clientHeight, bw = bg.naturalWidth * vh / bg.naturalHeight, room = Math.max(0, bw - view.clientWidth);
+  bg.style.width = bw + 'px'; bg.style.transform = `translateX(${-camX * room}px)`;
+  pin.querySelectorAll('.cst').forEach(el => { const d = +el.dataset.d || 1, x = +el.dataset.x / 100 * bw - camX * room * d;
+    el.style.left = x + 'px'; });
+}
+function cam(){
+  const key = JSON.stringify(CAM); if(camBuilt !== key){ camBuilt = key;
+    $('vcPanoIn').innerHTML = `<img class="cbg" src="${esc(CAM.bg)}" alt="" draggable="false">` + CAM.stickers.map((t, i) =>
+      `<img class="cst ${esc(t.anim || '')}" src="${esc(t.src)}" alt="" draggable="false" data-x="${+t.x || 50}" data-d="${+t.d || 1}" style="bottom:${+t.y || 0}%;height:${+t.h || 40}%;${t.flip ? 'transform:scaleX(-1);' : ''}z-index:${Math.round((+t.d || 1) * 10)};animation-delay:-${i * .7}s">`).join('');
+    $('vcPanoIn').querySelector('.cbg').onload = camLayout; }
+  setTimeout(camLayout, 30);
+}
+(() => { const v = $('vcPano'); let px = null, x0 = 0;
+  v.addEventListener('pointerdown', e => { if(e.target.closest('button')) return; px = e.clientX; x0 = camX; v.setPointerCapture(e.pointerId); });
+  v.addEventListener('pointermove', e => { if(px == null) return; const bg = v.querySelector('.cbg'); const span = bg ? Math.max(200, bg.clientWidth - v.clientWidth) : 600;
+    camX = Math.max(0, Math.min(1, x0 - (e.clientX - px) / span)); camLayout(); });
+  v.addEventListener('pointerup', () => { px = null; }); v.addEventListener('pointercancel', () => { px = null; });
+  v.addEventListener('wheel', e => { e.preventDefault(); camX = Math.max(0, Math.min(1, camX + (e.deltaY + e.deltaX) / 2500)); camLayout(); }, { passive: false });
+  addEventListener('resize', camLayout);
+  // turn the phone to look around: 70° of turning = the whole street
+  const onOri = e => { if(!gyroOn || cur !== 'vcCam' || e.alpha == null) return;
+    if(gyro0 == null){ gyro0 = e.alpha; camX0 = camX; }
+    let d = e.alpha - gyro0; if(d > 180) d -= 360; if(d < -180) d += 360;
+    camX = Math.max(0, Math.min(1, camX0 - d / 70)); camLayout(); };
+  $('vcGyro').onclick = async e => { e.stopPropagation();
+    if(gyroOn){ gyroOn = false; $('vcGyro').classList.remove('on'); $('vcCamTip').textContent = 'drag to look around'; return; }
+    try{ if(window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') throw 0; }catch(err){ $('vcCamTip').textContent = 'motion not allowed - drag instead'; return; }
+    if(!('ondeviceorientation' in window)){ $('vcCamTip').textContent = 'no motion sensor here - drag instead'; return; }
+    gyroOn = true; gyro0 = null; $('vcGyro').classList.add('on'); $('vcCamTip').textContent = 'turn around slowly 👀';
+    addEventListener('deviceorientation', onOri); };
+  // shutter: flash + the shot goes into Photos (this visit only)
+  $('vcShutter').onclick = e => { e.stopPropagation(); const f = $('vcFlash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+    try{ const vw = v.clientWidth, vh = v.clientHeight, c = document.createElement('canvas'); c.width = vw * 2; c.height = vh * 2; const g = c.getContext('2d'); g.scale(2, 2);
+      const vr = v.getBoundingClientRect();
+      v.querySelectorAll('.panoIn img').forEach(im => { const r = im.getBoundingClientRect(); if(!im.naturalWidth) return; g.save();
+        if(im.classList.contains('cst') && /scaleX\(-1\)/.test(im.style.transform)){ g.translate(r.left - vr.left + r.width, r.top - vr.top); g.scale(-1, 1); g.drawImage(im, 0, 0, r.width, r.height); }
+        else g.drawImage(im, r.left - vr.left, r.top - vr.top, r.width, r.height); g.restore(); });
+      P.unshift({ src: c.toDataURL('image/jpeg', .85), cap: '<b>📷 Just now</b> · somewhere in Vice City' }); pi = 0;
+      $('vcDots').innerHTML = P.map(() => '<i></i>').join(''); toast('Saved to Photos - tap to see it');
+    }catch(err){ toast('📸 Snap!'); } };
+})();
+function toast(t){ const b = $('vcBan'); b.innerHTML = `<div class="ic" style="background:#ff4fb4">📷</div><div><b>Camera</b>${esc(t)}</div>`; b.onclick = e => { e.stopPropagation(); b.classList.remove('on'); go('vcPhotos'); };
+  b.classList.add('on'); clearTimeout(banT); banT = setTimeout(() => b.classList.remove('on'), 2200); }
+
+/* ---------------- edits from the theme editor (✏️ Edit → Extras; saved in site.json → themeEdits.gta6.extras.phone) ---------------- */
+const BASE = JSON.parse(JSON.stringify({ A, POSTS, C, LINES, ME, JOBS, P, CAM }));
+function applyEdits(){
+  let ed = {}; try{ const all = typeof EDITS !== 'undefined' ? EDITS : {}; ed = ((all[document.body.dataset.theme] || all.gta6 || {}).extras || {}).phone || {}; }catch(e){}
+  const as = x => { try{ return x && typeof asset === 'function' ? asset(x) : x; }catch(e){ return x; } };   // just-uploaded pictures show before GitHub has them
+  const B = JSON.parse(JSON.stringify(BASE)), put = (o, b) => { for(const k of Object.keys(o)) delete o[k]; Object.assign(o, b); };
+  put(A, B.A); for(const [k, o] of Object.entries(ed.accounts || {})) { A[k] = Object.assign(A[k] || { h: k, n: k, e: '🙂', bio: '', fol: '0', fing: 0 }, o); if(o.av) A[k].av = as(o.av); }
+  const pe = ed.posts || {};
+  POSTS.length = 0; POSTS.push(...(ed.added || []).filter(p => p && p.id && A[p.a] && !p.hide).map(p => Object.assign({}, p, { src: as(p.src), cm: p.cm || [] })), ...B.POSTS.map(p => Object.assign(p, pe[p.id] || {})).filter(p => !p.hide));
+  put(LINES, B.LINES); for(const [k, l] of Object.entries(ed.texts || {})) if(Array.isArray(l) && l.length) LINES[k] = l;
+  for(const [k, o] of Object.entries(ed.contacts || {})) if(C[k]) Object.assign(C[k], o);
+  ME.length = 0; ME.push(...((ed.replies && ed.replies.length) ? ed.replies : B.ME));
+  const je = ed.jobs || {}; JOBS.length = 0; JOBS.push(...B.JOBS.map(j => Object.assign(j, je[j.id] || {})).filter(j => !j.hide));
+  P.length = 0; P.push(...((ed.photos && ed.photos.length) ? ed.photos : B.P).map(p => Object.assign({}, p, { src: as(p.src) }))); pi = Math.min(pi, P.length - 1);
+  $('vcDots').innerHTML = P.map(() => '<i></i>').join('');
+  CAM.bg = as((ed.cam && ed.cam.bg) || B.CAM.bg); CAM.stickers = ((ed.cam && ed.cam.stickers) || B.CAM.stickers).map(t => Object.assign({}, t, { src: as(t.src) }));
+  btn.style.visibility = ed.off ? 'hidden' : '';
+  if(box.classList.contains('on')) go(cur === 'vcProf' || cur === 'vcChat' ? 'vcHome' : cur);
+}
+window.vcPhone = { apply: applyEdits, base: BASE, live: { A, POSTS, C, LINES, ME, JOBS, P, CAM }, media: M };
+applyEdits();
+
 // splash: one of our photos behind "WELCOME TO LEONIDA"
 function splash(){ const sp = $('splash'); if(!sp) return;
   if(on() && !sp.classList.contains('gone')){
     sp.style.backgroundImage = `linear-gradient(rgba(12,3,24,.35),rgba(12,3,24,.7)),url(${P[Math.random()*P.length|0].src})`;
     sp.style.backgroundSize = 'cover'; sp.style.backgroundPosition = 'center 30%'; sp.style.backdropFilter = 'none';
   } else if(!on()){ sp.style.backgroundImage = ''; sp.style.backdropFilter = ''; } }
-new MutationObserver(() => { splash(); if(!on()) close(); }).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] }); splash();
+new MutationObserver(() => { splash(); if(!on()) close(); try{ applyEdits(); }catch(e){} }).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] }); splash();
 setInterval(clock, 20000); clock(); badges();
 })();
