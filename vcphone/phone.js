@@ -386,7 +386,7 @@ shot.addEventListener('pointerup', e => {
 });
 /* ---------------- Camera (2026-12-18, Tyler): stand in Vice City holding the phone up. Drag (PC) or turn the phone (gyro) to look
    around a wide street; the chaos is cut-out stickers on top (closer ones slide a bit faster = depth). Editable in ✏️ Edit → Extras. */
-const CAM = { bg: M + 'cam_bg.webp?v=2', stickers: [
+const CAM = { bg: M + 'cam_bg.webp?v=3', stickers: [
   { name: 'boom', src: M + 'cam_boom.webp', x: 76, y: 36, h: 17, d: 1, anim: 'flick' },
   { name: 'cash', src: M + 'cam_cash.webp', x: 44, y: 0, h: 14, d: 1.2 }
 ] };
