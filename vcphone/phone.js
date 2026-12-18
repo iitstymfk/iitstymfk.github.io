@@ -14,24 +14,26 @@ const A = {
   liora:  { h: 'liora.vc', n: 'Liora 💜', av: M + 'av_liora.webp', e: '💜', v: 1, bio: 'night drives · silver eyes · don\'t ask where the money came from 🌙', fol: '1.2M', fing: 214 },
   sienna: { h: 'sienna.wildside', n: 'Sienna 🔥', av: M + 'av_sienna.webp', e: '🔥', v: 1, bio: 'gator wrangler (amateur) 🐊 · dirt bikes · Liora\'s bad influence', fol: '986K', fing: 431 },
   tyler:  { h: 'iitstymfk', n: 'Tyler', av: M + 'av_tyler.webp', e: '🧢', v: 1, bio: 'Leonida · with my girl 💜', fol: '88.4K', fing: 302 },
-  fman:   { h: 'floridaman305', n: 'Florida Man', e: '🐊', bio: 'allegedly', fol: '3.1M', fing: 9 },
-  pd:     { h: 'leonida.sheriff', n: 'Leonida County Sheriff', e: '🚓', v: 1, bio: 'Official account. Do not DM tips here. Seriously.', fol: '412K', fing: 0 },
-  flam:   { h: 'flamingo.watch', n: 'Flamingo Watch', e: '🦩', bio: 'tracking every flamingo in Vice City', fol: '77K', fing: 12 },
-  mike:   { h: 'musclebeach.mike', n: 'Mike', e: '💪', bio: 'leg day is a myth', fol: '240K', fing: 1800 },
+  fman:   { h: 'floridaman305', n: 'Florida Man', av: M + 'av_fman.webp', e: '🐊', bio: 'allegedly', fol: '3.1M', fing: 9 },
+  pd:     { h: 'leonida.sheriff', n: 'Leonida County Sheriff', av: M + 'av_pd.webp', e: '🚓', v: 1, bio: 'Official account. Do not DM tips here. Seriously.', fol: '412K', fing: 0 },
+  flam:   { h: 'flamingo.watch', n: 'Flamingo Watch', av: M + 'av_flam.webp', e: '🦩', bio: 'tracking every flamingo in Vice City', fol: '77K', fing: 12 },
+  mike:   { h: 'musclebeach.mike', n: 'Mike', av: M + 'av_mike.webp', e: '💪', bio: 'leg day is a myth', fol: '240K', fing: 1800 },
   news:   { h: 'vice.news24', n: 'Vice News 24', e: '📺', v: 1, bio: 'Breaking news from all over Leonida', fol: '2.4M', fing: 3 },
-  yacht:  { h: 'yachtlife.vc', n: 'Yacht Life VC', e: '🛥️', bio: 'every night is a party', fol: '154K', fing: 88 },
+  yacht:  { h: 'yachtlife.vc', n: 'Yacht Life VC', av: M + 'av_yacht.webp', e: '🛥️', bio: 'every night is a party', fol: '154K', fing: 88 },
   // 2026-12-18 Tyler: more random locals, each with their own account
-  gran:   { h: 'burnout.betty', n: 'Betty, 81', e: '👵', bio: 'retired. not slowing down. grandkids: 9. speeding tickets: 40', fol: '1.9M', fing: 12 },
-  gtour:  { h: 'gary.on.vacation', n: 'Gary (on vacation)', e: '🌺', bio: 'first time in Leonida!!! everyone is so friendly', fol: '2.2K', fing: 980 },
-  realtor:{ h: 'sold.by.sandra', n: 'Sandra · Vice Realty', e: '🏡', v: 1, bio: 'luxury homes · flood zone? never heard of it · DM for listings', fol: '61K', fing: 4100 },
-  dj:     { h: 'dj.neon.nate', n: 'DJ Neon Nate', e: '🎧', v: 1, bio: 'Vice Beach every Friday · bookings in bio', fol: '804K', fing: 220 },
-  fisher: { h: 'captain.earl', n: 'Captain Earl', e: '🎣', bio: '40 years on the water. the fish are getting bigger. I am not lying', fol: '33K', fing: 7 },
-  food:   { h: 'cafecito.truck', n: 'Cafecito Truck', e: '☕', bio: 'best cubano in Little Cuba · open till 4 AM', fol: '128K', fing: 300 },
-  lambo:  { h: 'parked.like.a.king', n: 'Bad Parking VC', e: '🅿️', bio: 'exposing the worst parking in Vice City. send submissions', fol: '540K', fing: 1 },
-  weather:{ h: 'leonida.weather', n: 'Leonida Weather', e: '🌀', v: 1, bio: 'storms, sun, more storms. stay safe out there', fol: '1.1M', fing: 5 },
-  skate:  { h: 'roller.rosa', n: 'Rosa', e: '🛼', bio: 'boardwalk queen · sunset sessions · no I will not teach you', fol: '96K', fing: 412 },
-  iggy:   { h: 'iggy.the.iguana', n: 'Iggy', e: '🦎', bio: 'just a guy. living my best life. in your pool.', fol: '2.7M', fing: 0 },
-  wed:    { h: 'beach.weddings.vc', n: 'Vice Beach Weddings', e: '💍', bio: 'your perfect day, by the ocean 🌊 (we are not liable)', fol: '18K', fing: 90 },
+  gran:   { h: 'burnout.betty', n: 'Betty, 81', av: M + 'av_gran.webp', e: '👵', bio: 'retired. not slowing down. grandkids: 9. speeding tickets: 40', fol: '1.9M', fing: 12 },
+  gtour:  { h: 'gary.on.vacation', n: 'Gary (on vacation)', av: M + 'av_gtour.webp', e: '🌺', bio: 'first time in Leonida!!! everyone is so friendly', fol: '2.2K', fing: 980 },
+  realtor:{ h: 'sold.by.sandra', n: 'Sandra · Vice Realty', av: M + 'av_realtor.webp', e: '🏡', v: 1, bio: 'luxury homes · flood zone? never heard of it · DM for listings', fol: '61K', fing: 4100 },
+  dj:     { h: 'dj.neon.nate', n: 'DJ Neon Nate', av: M + 'av_dj.webp', e: '🎧', v: 1, bio: 'Vice Beach every Friday · bookings in bio', fol: '804K', fing: 220 },
+  fisher: { h: 'captain.earl', n: 'Captain Earl', av: M + 'av_fisher.webp', e: '🎣', bio: '40 years on the water. the fish are getting bigger. I am not lying', fol: '33K', fing: 7 },
+  food:   { h: 'cafecito.truck', n: 'Cafecito Truck', av: M + 'av_food.webp', e: '☕', bio: 'best cubano in Little Cuba · open till 4 AM', fol: '128K', fing: 300 },
+  lambo:  { h: 'parked.like.a.king', n: 'Bad Parking VC', av: M + 'av_lambo.webp', e: '🅿️', bio: 'exposing the worst parking in Vice City. send submissions', fol: '540K', fing: 1 },
+  weather:{ h: 'leonida.weather', n: 'Leonida Weather', av: M + 'av_weather.webp', e: '🌀', v: 1, bio: 'storms, sun, more storms. stay safe out there', fol: '1.1M', fing: 5 },
+  skate:  { h: 'roller.rosa', n: 'Rosa', av: M + 'av_skate.webp', e: '🛼', bio: 'boardwalk queen · sunset sessions · no I will not teach you', fol: '96K', fing: 412 },
+  iggy:   { h: 'iggy.the.iguana', n: 'Iggy', av: M + 'av_iggy.webp', e: '🦎', bio: 'just a guy. living my best life. in your pool.', fol: '2.7M', fing: 0 },
+  cars:   { h: 'leonida.carmeets', n: 'Leonida Car Meets', av: M + 'av_cars.webp', e: '🏁', v: 1, bio: 'every Friday · parking lots · smoke · send your clips', fol: '1.4M', fing: 60 },
+  drama:  { h: 'vicebeach.drama', n: 'Vice Beach Drama', av: M + 'av_drama.webp', e: '🍿', bio: 'we film so you don\'t have to go outside', fol: '880K', fing: 2 },
+  wed:    { h: 'beach.weddings.vc', n: 'Vice Beach Weddings', av: M + 'av_wed.webp', e: '💍', bio: 'your perfect day, by the ocean 🌊 (we are not liable)', fol: '18K', fing: 90 },
 };
 const av = k => { const a = A[k]; return `<div class="av" data-acct="${k}">${a.av ? `<img src="${a.av}" alt="" onerror="this.parentNode.textContent='${a.e}'">` : a.e}</div>`; };
 
@@ -44,7 +46,7 @@ const POSTS = [
   { id: 'bike', a: 'sienna', vid: 'sienna_bike', loc: 'Mount Kalaga dunes', likes: 220145, cap: 'send it 🏍️ (I did not land it)', cm: [['liora', 'she did not land it'], ['mike', 'core strength 💪']] },
   { id: 'jetski', a: 'liora', vid: 'liora_jetski', loc: 'Biscayne Bay', likes: 301877, cap: 'the cops have boats now?? 🌊', cm: [['sienna', 'wait for meeee'], ['yacht', 'pull up to the party 🛥️']] },
   { id: 'cops', a: 'sienna', vid: 'two_cops', loc: 'Little Cuba', likes: 278411, cap: 'cardio day w/ @liora.vc 🏃‍♀️💎', cm: [['pd', 'Stop running.'], ['liora', 'never 💜']] },
-  { id: 'fman1', a: 'fman', img: 'npc_florida_man', loc: 'Kelly County Walmart lot', likes: 902334, cap: 'found my emotional support gator in the parking lot. his name is Kevin', cm: [['sienna', 'KEVIN 😭'], ['flam', 'that is not a flamingo']] },
+  { id: 'fman1', a: 'fman', vid: 'npc_florida_man', loc: 'Kelly County Walmart lot', likes: 902334, cap: 'found my emotional support gator in the parking lot. his name is Kevin', cm: [['sienna', 'KEVIN 😭'], ['flam', 'that is not a flamingo']] },
   { id: 'club', a: 'liora', img: 'liora_club', loc: 'Club Neon, Vice City', likes: 512004, cap: 'out tonight 🌙', cm: [['tyler', 'wow 💜'], ['sienna', 'save me a spot!!']] },
   { id: 'dirt', a: 'sienna', img: 'two_dirtbike', loc: 'Leonida Keys trail', likes: 198223, cap: 'muddy girls club 🏍️🏍️', cm: [['liora', 'my hair will never recover'], ['mike', 'nice']] },
   { id: 'flam1', a: 'flam', img: 'npc_flamingo', loc: 'Vice City Mall', likes: 44120, cap: 'Flamingos #212 to #217 spotted shopping at sunset. Peaceful.', cm: [['fman', 'kevin wants to meet them']] },
@@ -55,19 +57,59 @@ const POSTS = [
   { id: 'beach', a: 'liora', img: 'two_beach', loc: 'Vice Beach', likes: 377451, cap: 'beach day with my favorite menace ☀️ @sienna.wildside', cm: [['sienna', '💜🔥'], ['tyler', 'best two']] },
   { id: 'yacht1', a: 'yacht', img: 'npc_party', loc: 'Biscayne Bay', likes: 30554, cap: 'fireworks over the bay 🎆 every night this week', cm: [['liora', 'see you there 🌙']] },
   { id: 'motel', a: 'sienna', img: 'sienna_selfie', loc: 'Pink Palms Motel', likes: 255870, cap: 'hideout hotel ✨ do not tell anyone where we are', cm: [['pd', 'Thank you for the location tag.'], ['sienna', 'DELETE THIS']] },
-  { id: 'gran1', a: 'gran', img: 'npc_grandma', loc: 'Leonida Senior Center lot', likes: 1204556, cap: 'bingo was cancelled so I made my own fun 🔥', cm: [['sienna', 'BETTY IS MY HERO'], ['pd', 'Ma\'am. Again?'], ['liora', 'goals 💜']] },
+  { id: 'gran1', a: 'gran', vid: 'npc_grandma', loc: 'Leonida Senior Center lot', likes: 1204556, cap: 'bingo was cancelled so I made my own fun 🔥', cm: [['sienna', 'BETTY IS MY HERO'], ['pd', 'Ma\'am. Again?'], ['liora', 'goals 💜']] },
   { id: 'tour1', a: 'gtour', img: 'npc_tourist', loc: 'Vice City Golf Club', likes: 8890, cap: 'met a local on the golf course!! very friendly guy, great swing. didn\'t get his name', cm: [['fman', 'that\'s kevin\'s uncle'], ['flam', 'Gary that is an alligator'], ['iggy', 'he\'s cool']] },
   { id: 'real1', a: 'realtor', img: 'npc_realtor', loc: 'Star Island', likes: 20411, cap: 'JUST SOLD ✨ 6 bed, 8 bath, 1 alligator (included). Who\'s next?', cm: [['liora', 'how much for the roof'], ['weather', 'Flood zone A.']] },
-  { id: 'dj1', a: 'dj', img: 'npc_dj', loc: 'Vice Beach', likes: 377210, cap: 'last night was INSANE 🔊 who was the girl climbing the speaker', cm: [['sienna', 'no idea 👀'], ['liora', '@sienna.wildside...']] },
-  { id: 'fish1', a: 'fisher', img: 'npc_fisher', loc: 'Port Gellhorn docks', likes: 15022, cap: 'caught this one with my bare hands. took 6 hours. my back is gone', cm: [['mike', 'respect the grind 💪'], ['fman', 'that fish could take me']] },
+  { id: 'dj1', a: 'dj', vid: 'npc_dj', loc: 'Vice Beach', likes: 377210, cap: 'last night was INSANE 🔊 who was the girl climbing the speaker', cm: [['sienna', 'no idea 👀'], ['liora', '@sienna.wildside...']] },
+  { id: 'fish1', a: 'fisher', vid: 'npc_fisher', loc: 'Port Gellhorn docks', likes: 15022, cap: 'caught this one with my bare hands. took 6 hours. my back is gone', cm: [['mike', 'respect the grind 💪'], ['fman', 'that fish could take me']] },
   { id: 'food1', a: 'food', img: 'npc_foodtruck', loc: 'Little Cuba', likes: 48230, cap: 'open till 4 AM 🥪☕ the line is worth it, trust', cm: [['liora', 'we\'ll be there at 3:59'], ['pd', 'Two cafecitos for the station please']] },
   { id: 'lambo1', a: 'lambo', img: 'npc_lambo', loc: 'Vice City strip mall', likes: 219844, cap: 'four spaces. FOUR. at a nail salon on a tuesday.', cm: [['sienna', 'want me to move it? 😇'], ['fman', 'respect honestly']] },
-  { id: 'wed1', a: 'wed', img: 'npc_wedding', loc: 'Vice Beach', likes: 66501, cap: 'love is in the air 💕 (the groom was in the ocean shortly after)', cm: [['liora', 'this is so sweet'], ['dj', 'I played this wedding lol']] },
+  { id: 'wed1', a: 'wed', vid: 'npc_wedding', loc: 'Vice Beach', likes: 66501, cap: 'love is in the air 💕 (the groom was in the ocean shortly after)', cm: [['liora', 'this is so sweet'], ['dj', 'I played this wedding lol']] },
   { id: 'storm1', a: 'weather', img: 'npc_storm', loc: 'Vice City', likes: 410920, cap: '⚠️ Storm warning tonight. Stay inside. Do NOT go jet skiing. (looking at you)', cm: [['liora', 'too late 🌊'], ['news', 'Live coverage all night']] },
   { id: 'donut1', a: 'pd', img: 'npc_cop_donut', loc: 'Ocean Drive', likes: 90133, cap: 'Officer Dave on patrol. Very alert. Very focused.', cm: [['sienna', 'a red convertible just went by you dave'], ['liora', 'thanks dave 💜']] },
   { id: 'skate1', a: 'skate', img: 'npc_rollers', loc: 'Vice Beach boardwalk', likes: 132778, cap: 'sunset session 🛼🌅', cm: [['sienna', 'teach me!!'], ['skate', '@sienna.wildside no']] },
-  { id: 'iggy1', a: 'iggy', img: 'npc_iguana', loc: 'somebody\'s pool, Star Island', likes: 2730115, cap: 'they said "private property". I said "relax". 😎', cm: [['realtor', 'GET OUT OF MY LISTING'], ['fman', 'king'], ['liora', 'iconic']] },
+  { id: 'iggy1', a: 'iggy', vid: 'npc_iguana', loc: 'somebody\'s pool, Star Island', likes: 2730115, cap: 'they said "private property". I said "relax". 😎', cm: [['realtor', 'GET OUT OF MY LISTING'], ['fman', 'king'], ['liora', 'iconic']] },
+  { id: 'donuts', a: 'cars', vid: 'npc_donuts', loc: 'Vice City Mall lot', likes: 688120, cap: 'Friday night donuts 🍩💨 who brought the muscle', cm: [['sienna', 'I NEED this car'], ['pd', 'We are on our way.'], ['lambo', 'parked better than most']] },
+  { id: 'drag', a: 'cars', vid: 'npc_drag', loc: 'Ocean Drive', likes: 901455, cap: 'Ocean Drive at 2 AM 🏁 the pink one took it', cm: [['liora', 'pink always wins 💜'], ['pd', 'Noted. License plates noted.'], ['news', 'Street racing on the rise, story at 11']] },
+  { id: 'burnout', a: 'cars', vid: 'npc_burnout', loc: 'Route 1 gas station', likes: 255301, cap: 'he paid for gas in tire smoke 🛻💨', cm: [['gran', 'amateur'], ['sienna', 'betty pls teach him']] },
+  { id: 'chair', a: 'drama', vid: 'npc_chairfight', loc: 'Vice Beach', likes: 1340221, cap: 'the beach chair war of 2026 🪑⚔️ (nobody won)', cm: [['liora', 'I would have let her have it'], ['sienna', 'I would NOT'], ['fman', 'peak leonida']] },
   { id: 'us1', a: 'tyler', src: 'pics/gta6_us1.webp', loc: 'Ocean Drive', likes: 120334, cap: 'sunset on Ocean Drive with @liora.vc', cm: [['liora', '💜💜💜']] },
+  // 2026-12-18 batch 2: more posts for the NPC accounts
+  { id: 'b2_wed_post2', a: 'wed', img: 'b2_wed_post2', loc: 'Vice Beach', likes: 9120, cap: 'the getaway 💍🌊 congrats you two', cm: [['liora', 'goals'], ['sienna', 'the dress is SOAKED lmao']] },
+  { id: 'b2_gran_post2', a: 'gran', img: 'b2_gran_post2', loc: 'Little Haiti', likes: 211044, cap: 'she\'s warmed up for Friday 😈', cm: [['cars', 'see you at the meet betty']] },
+  { id: 'b2_gran_post3', a: 'gran', img: 'b2_gran_post3', loc: 'Downtown Vice City', likes: 388120, cap: 'won again. 81 years young 🏆', cm: [['sienna', 'QUEEN'], ['pd', 'Ma\'am please slow down']] },
+  { id: 'b2_food_post2', a: 'food', img: 'b2_food_post2', loc: 'Little Cuba', likes: 30551, cap: 'cubano o\'clock 🥪 open till 4', cm: [['tyler', 'best in the city'], ['mike', 'is this keto']] },
+  { id: 'b2_fisher_post2', a: 'fisher', img: 'b2_fisher_post2', loc: 'Biscayne Bay', likes: 51220, cap: 'the one that got away. again.', cm: [['fman', 'I believe you earl']] },
+  { id: 'b2_fisher_post3', a: 'fisher', img: 'b2_fisher_post3', loc: 'Port of Vice City', likes: 12004, cap: 'quiet morning. no fish. good morning anyway', cm: [['liora', 'pretty sky 💜']] },
+  { id: 'b2_dj_post2', a: 'dj', img: 'b2_dj_post2', loc: 'Vice City Stadium', likes: 640222, cap: 'SOLD OUT 🎧 thank you Leonida', cm: [['liora', 'we were there!!'], ['sienna', 'lost my shoe in the pit']] },
+  { id: 'b2_dj_post3', a: 'dj', img: 'b2_dj_post3', loc: 'Club Neon', likes: 301447, cap: 'last night got out of hand', cm: [['drama', 'we have footage']] },
+  { id: 'b2_flam_post2', a: 'flam', img: 'b2_flam_post2', loc: 'Ocean Drive café', likes: 18842, cap: 'two spotted at the café. they ordered nothing. #flamingowatch', cm: [['iggy', 'rude']] },
+  { id: 'b2_fman_post2', a: 'fman', img: 'b2_fman_post2', loc: 'Route 1', likes: 902113, cap: 'new ride. no license. no problem', cm: [['pd', 'We know where you live'], ['sienna', 'lmaooo']] },
+  { id: 'b2_fman_post3', a: 'fman', img: 'b2_fman_post3', loc: 'somebody\'s pool', likes: 1450022, cap: 'he\'s my friend now 🐊', cm: [['iggy', 'that\'s MY pool']] },
+  { id: 'b2_gtour_post2', a: 'gtour', img: 'b2_gtour_post2', loc: 'Vice Beach', likes: 1803, cap: 'the birds here are VERY aggressive', cm: [['flam', 'those are gulls gary']] },
+  { id: 'b2_gtour_post3', a: 'gtour', img: 'b2_gtour_post3', loc: 'Vice Beach', likes: 2290, cap: 'living the dream!!! 🦩 day 3', cm: [['realtor', 'DM me if you want to stay forever 🏡']] },
+  { id: 'b2_iggy_post2', a: 'iggy', img: 'b2_iggy_post2', loc: 'beach bar', likes: 402551, cap: 'who ordered this', cm: [['food', 'not us']] },
+  { id: 'b2_iggy_post3', a: 'iggy', img: 'b2_iggy_post3', loc: 'stolen car', likes: 1200400, cap: 'took the car. bye', cm: [['pd', 'Sir'], ['lambo', 'parked better than most']] },
+  { id: 'b2_cars_post2', a: 'cars', img: 'b2_cars_post2', loc: 'Downtown Vice City', likes: 233190, cap: 'Friday lineup 🔥 send your clips', cm: [['gran', 'I\'ll be there']] },
+  { id: 'b2_cars_post3', a: 'cars', img: 'b2_cars_post3', loc: 'Vice City causeway', likes: 512800, cap: 'SEND IT 🚀', cm: [['pd', 'We have questions']] },
+  { id: 'b2_pd_post2', a: 'pd', img: 'b2_pd_post2', loc: 'Vice Beach', likes: 44031, cap: 'Unit 4 responding to a report of a suspicious sandcastle.', cm: [['fman', 'it was me']] },
+  { id: 'b2_pd_post3', a: 'pd', img: 'b2_pd_post3', loc: 'Vice Beach', likes: 61007, cap: 'Officer Dave, off duty. Please let him rest.', cm: [['liora', 'thanks dave 💜']] },
+  { id: 'b2_weather_post2', a: 'weather', img: 'b2_weather_post2', loc: 'Vice City', likes: 288120, cap: 'stay inside. the carts are flying.', cm: [['gtour', 'is this normal']] },
+  { id: 'b2_weather_post3', a: 'weather', img: 'b2_weather_post3', loc: 'Vice Beach', likes: 190044, cap: 'storm\'s over 🌈 for now', cm: [['liora', 'so pretty']] },
+  { id: 'b2_mike_post2', a: 'mike', img: 'b2_mike_post2', loc: 'Ocean Drive', likes: 81002, cap: 'NEW PR 💪💪 (car was not mine)', cm: [['lambo', 'parked on the sidewalk mike']] },
+  { id: 'b2_mike_post3', a: 'mike', img: 'b2_mike_post3', loc: 'Muscle Beach', likes: 52113, cap: 'rest day with my guy 🐕', cm: [['sienna', 'the dog is cuter']] },
+  { id: 'b2_lambo_post2', a: 'lambo', img: 'b2_lambo_post2', loc: 'Vice City strip', likes: 300114, cap: 'the sheriff parked in the fire lane. we see you 👀', cm: [['pd', 'That was an emergency']] },
+  { id: 'b2_lambo_post3', a: 'lambo', img: 'b2_lambo_post3', loc: 'Route 1', likes: 177450, cap: 'just parked in the middle of the highway. at sunset. like a king.', cm: [['gran', 'that was me sorry']] },
+  { id: 'b2_skate_post2', a: 'skate', img: 'b2_skate_post2', loc: 'Downtown Vice City', likes: 61227, cap: 'night session 🛼', cm: [] },
+  { id: 'b2_skate_post3', a: 'skate', img: 'b2_skate_post3', loc: 'Ocean Drive', likes: 74880, cap: 'new wheels who dis', cm: [['lambo', 'nice parking actually']] },
+  { id: 'b2_realtor_post2', a: 'realtor', img: 'b2_realtor_post2', loc: 'Star Island', likes: 11440, cap: 'flooded? no, that\'s a water feature 💧', cm: [['weather', 'it is a flood']] },
+  { id: 'b2_realtor_post3', a: 'realtor', img: 'b2_realtor_post3', loc: 'Star Island', likes: 15022, cap: 'JUST SOLD 🏡🔑', cm: [['gtour', 'can I afford this']] },
+  { id: 'b2_news_post2', a: 'news', img: 'b2_news_post2', loc: 'Downtown Vice City', likes: 230500, cap: 'LIVE: our reporter is fine. the umbrella is not.', cm: [['weather', 'told you']] },
+  { id: 'b2_news_post3', a: 'news', img: 'b2_news_post3', loc: 'Vice City causeway', likes: 811234, cap: 'BREAKING: high-speed chase on the causeway, more at 11', cm: [['liora', 'no idea who that is 👀'], ['sienna', 'not us']] },
+  { id: 'b2_drama_post2', a: 'drama', img: 'b2_drama_post2', loc: 'Vice Beach pier', likes: 402117, cap: 'round 2 at the pier 👀', cm: [['fman', 'my money\'s on the bald guy']] },
+  { id: 'b2_drama_post3', a: 'drama', img: 'b2_drama_post3', loc: 'Vice Beach', likes: 560881, cap: 'they were best friends 5 minutes ago', cm: [['liora', 'this is me and sienna'], ['sienna', 'LOL']] },
+  { id: 'b2_yacht_post2', a: 'yacht', img: 'b2_yacht_post2', loc: 'Vice City marina', likes: 40112, cap: 'the line for tonight is already insane 🛥️', cm: [['dj', 'see you there']] },
+  { id: 'b2_yacht_post3', a: 'yacht', img: 'b2_yacht_post3', loc: 'Biscayne Bay', likes: 58440, cap: 'send it 🌊', cm: [['liora', 'race me']] },
 ];
 const MISSING = {};     // media that isn't on the site yet is hidden
 const key = p => p.vid || p.img || p.src;
@@ -202,7 +244,7 @@ function feedOrder(){
   return ord.ids.map(id => POSTS.find(p => p.id === id)).filter(p => p && !MISSING[key(p)]);
 }
 function feed(){
-  const st = ['liora', 'sienna', 'tyler', 'iggy', 'gran', 'fman', 'dj', 'pd', 'weather', 'flam', 'skate', 'mike', 'news', 'food', 'lambo', 'yacht', 'realtor', 'fisher', 'gtour', 'wed'];
+  const st = ['liora', 'sienna', 'tyler', 'cars', 'drama', 'iggy', 'gran', 'fman', 'dj', 'pd', 'weather', 'flam', 'skate', 'mike', 'news', 'food', 'lambo', 'yacht', 'realtor', 'fisher', 'gtour', 'wed'];
   $('vcFeed').innerHTML = `<div class="stories">${st.map(k => `<div class="st" data-acct="${k}"><div class="av"><div>${A[k].av ? `<img src="${A[k].av}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.parentNode.textContent='${A[k].e}'">` : A[k].e}</div></div><span>${A[k].h}</span></div>`).join('')}</div>`
     + feedOrder().map(postHTML).join('');
   wire($('vcFeed'));
@@ -314,11 +356,9 @@ function run(el, j){
     }, 900); })();
 }
 
-/* ---------------- Photos (the original 3) ---------------- */
+/* ---------------- Photos: only Sunset on Ocean Drive (2026-12-18 Tyler) ---------------- */
 const P = [
   { src: 'pics/gta6_us1.webp', cap: '<b>Tyler & Liora</b> · sunset on Ocean Drive' },
-  { src: 'pics/gta6_us2.webp', cap: '<b>Liora</b> · "I call shotgun. And the roof." 💜' },
-  { src: 'pics/gta6_us3.webp', cap: '<b>Tyler & Liora</b> · Leonida, our spot' },
 ];
 const img = $('vcImg'); let pi = 0, pliked = LS('vcLiked', {});
 P.forEach(p => { const im = new Image(); im.src = p.src; });
