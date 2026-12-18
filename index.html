@@ -3255,13 +3255,35 @@ if(isOwner){
     const t = { title: $('mpTitle').value || f.name, artist: $('mpArtist').value || 'test (only you hear this)', src: URL.createObjectURL(f), themes: sel };
     localSongs.push(t);
     if(!fitsTheme(t, themeKey)) applyTheme(sel[0]);
-    rebuildPlaylist(); loadSongAt(songs.findIndex(x => x.src === t.src)); play(); status('Playing on this device only.');
+    rebuildPlaylist(); loadSongAt(songs.findIndex(x => x.src === t.src)); play(); status('Playing on this device only - NOT saved. Press ⬆ Upload to site to keep it.');
   };
 
+  // 2026-12-18: Tyler's songs are big FLAC files (60 MB+), too big for the site. FLAC / WAV / anything over 15 MB is turned into a
+  // 192 kbps MP3 right here in the browser first (about 5-6 MB for a 4-minute song). Encoder: lamejs, loaded only when needed.
+  async function toMp3(file){
+    const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    status('Reading the song…');
+    const buf = await new AC(2, 44100, 44100).decodeAudioData(await file.arrayBuffer());   // also resamples to 44.1 kHz
+    const L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L;
+    const src = `importScripts('https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js');
+      onmessage = e => { const { L, R } = e.data, enc = new lamejs.Mp3Encoder(2, 44100, 192), out = [], B = 1152 * 20, i16 = a => { const o = new Int16Array(a.length); for(let i = 0; i < a.length; i++){ const v = Math.max(-1, Math.min(1, a[i])); o[i] = v < 0 ? v * 32768 : v * 32767; } return o; };
+        for(let i = 0; i < L.length; i += B){ const m = enc.encodeBuffer(i16(L.subarray(i, i + B)), i16(R.subarray(i, i + B))); if(m.length) out.push(m); if(i % (B * 50) === 0) postMessage({ p: i / L.length }); }
+        const f = enc.flush(); if(f.length) out.push(f); postMessage({ done: out }); };`;
+    const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    const parts = await new Promise((res, rej) => { w.onerror = e => rej(new Error('MP3 maker failed to load')); w.onmessage = e => { if(e.data.done) res(e.data.done); else status('Making it smaller (MP3)… ' + Math.round(e.data.p * 100) + '%'); };
+      w.postMessage({ L, R }); });
+    w.terminate();
+    return new File(parts, file.name.replace(/\.[^.]+$/, '') + '.mp3', { type: 'audio/mpeg' });
+  }
   $('mpUpload').onclick = async () => {
-    const f = $('mpFile').files[0]; if(!f) return status('Pick a song file first.');
+    let f = $('mpFile').files[0]; if(!f) return status('Pick a song file first.');
     if(needKey()) return;
-    if(f.size > 40e6) return status('That file is over 40 MB — try a smaller mp3.');
+    if(/flac|wav|aiff?$/i.test(f.type + ' ' + f.name) || f.size > 15e6){
+      $('mpUpload').disabled = true;
+      try{ f = await toMp3(f); }catch(e){ $('mpUpload').disabled = false; return status('Could not shrink that song: ' + e.message); }
+      $('mpUpload').disabled = false;
+    }
+    if(f.size > 40e6) return status('That file is over 40 MB even as an MP3 — is it a very long mix?');
     const name = f.name.toLowerCase().replace(/[^a-z0-9._-]+/g, '-'), path = `music/${name}`;
     const song = { title: $('mpTitle').value.trim() || f.name.replace(/\.[^.]+$/, ''), artist: $('mpArtist').value.trim(), src: path, themes: readChips($('mpThemes')) };
     try{
