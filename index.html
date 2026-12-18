@@ -5419,82 +5419,8 @@ function leave(quiet){
 window.theater = { open: ownerPanel, join: joinBox, leave };
 })();
 </script>
-<!-- Vice City Nights: Tyler + Liora photo phone (gta6 only) -->
-<style>
-#vcPhoneBtn{display:none;position:fixed;left:16px;bottom:58px;z-index:21;width:46px;height:46px;border-radius:12px;border:1px solid rgba(255,79,180,.7);
-  background:rgba(20,6,32,.75);color:#fff;font-size:22px;cursor:pointer;box-shadow:0 0 14px rgba(255,79,180,.45);animation:vcBuzz 6s infinite}
-@keyframes vcBuzz{0%,90%,100%{transform:rotate(0)}92%{transform:rotate(-12deg)}94%{transform:rotate(12deg)}96%{transform:rotate(-8deg)}98%{transform:rotate(6deg)}}
-#vcPhoneBtn .vcDot{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;background:#ff3d7f;font:700 10px/16px Kanit,sans-serif}
-body[data-theme=gta6] #vcPhoneBtn{display:block}
-#vcPhone{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:rgba(5,2,12,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-#vcPhone.on{display:grid}
-#vcPhone .ph{width:min(340px,86vw);height:min(690px,88vh);border-radius:38px;background:#0c0a14;border:3px solid #2b2540;box-shadow:0 0 0 2px #000,0 0 40px rgba(255,79,180,.5);
-  padding:14px 10px 12px;display:flex;flex-direction:column;animation:vcUp .35s cubic-bezier(.2,1.3,.4,1)}
-@keyframes vcUp{from{transform:translateY(60vh) rotate(6deg)}to{transform:none}}
-#vcPhone .bar{display:flex;justify-content:space-between;color:#fff;font:700 12px Kanit,sans-serif;padding:2px 14px 8px}
-#vcPhone .app{color:#ff4fb4;font:900 italic 20px Kanit,sans-serif;padding:0 10px 8px;text-shadow:0 0 10px rgba(255,79,180,.6)}
-#vcPhone .shot{flex:1;position:relative;border-radius:18px;overflow:hidden;background:#000;touch-action:pan-y}
-#vcPhone .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .35s,transform .35s;user-select:none;-webkit-user-drag:none}
-#vcPhone .cap{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;font:700 14px Kanit,sans-serif}
-#vcPhone .cap b{color:#ff7ac6}
-#vcPhone .heart{position:absolute;left:50%;top:45%;font-size:90px;transform:translate(-50%,-50%) scale(0);opacity:0;pointer-events:none}
-#vcPhone .heart.pop{animation:vcHeart .8s}
-@keyframes vcHeart{30%{transform:translate(-50%,-50%) scale(1.2);opacity:1}100%{transform:translate(-50%,-80%) scale(1);opacity:0}}
-#vcPhone .nav{display:flex;justify-content:space-between;align-items:center;padding:10px 6px 2px}
-#vcPhone .nav button{background:#1d1830;border:1px solid #3a3058;color:#fff;border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer}
-#vcPhone .dots{display:flex;gap:7px}
-#vcPhone .dots i{width:8px;height:8px;border-radius:50%;background:#3a3058}
-#vcPhone .dots i.on{background:#ff4fb4;box-shadow:0 0 6px #ff4fb4}
-#vcPhone .likes{color:#fff;font:700 12px Kanit,sans-serif;text-align:center;padding-top:6px;opacity:.85}
-</style>
-<button id="vcPhoneBtn" aria-label="Open photos" title="Photos">📱<span class="vcDot">3</span></button>
-<div id="vcPhone" aria-hidden="true"><div class="ph">
-  <div class="bar"><span id="vcClock">9:41</span><span>LEONIDA 5G ▮▮▮</span></div>
-  <div class="app">📸 Photos</div>
-  <div class="shot"><img id="vcImg" alt=""><div class="heart" id="vcHeart">💜</div><div class="cap" id="vcCap"></div></div>
-  <div class="likes" id="vcLikes"></div>
-  <div class="nav"><button id="vcPrev" aria-label="Previous">‹</button><div class="dots" id="vcDots"></div><button id="vcNext" aria-label="Next">›</button></div>
-</div></div>
-<script>
-(function(){
-  const P = [
-    { src: 'pics/gta6_us1.webp', cap: '<b>Tyler & Liora</b> · sunset on Ocean Drive' },
-    { src: 'pics/gta6_us2.webp', cap: '<b>Liora</b> · "I call shotgun. And the roof." 💜' },
-    { src: 'pics/gta6_us3.webp', cap: '<b>Tyler & Liora</b> · Leonida, our spot' },
-  ];
-  const $ = id => document.getElementById(id), box = $('vcPhone'), img = $('vcImg');
-  let i = 0, liked = JSON.parse(localStorage.getItem('vcLiked') || '{}');
-  P.forEach(p => { const im = new Image(); im.src = p.src; });
-  $('vcDots').innerHTML = P.map(() => '<i></i>').join('');
-  function show(n, dir){
-    i = (n + P.length) % P.length; img.style.opacity = 0; img.style.transform = `translateX(${(dir||0)*-30}px)`;
-    setTimeout(() => { img.src = P[i].src; img.style.opacity = 1; img.style.transform = 'none'; }, 160);
-    $('vcCap').innerHTML = P[i].cap;
-    [...$('vcDots').children].forEach((d, k) => d.classList.toggle('on', k === i));
-    $('vcLikes').textContent = (liked[i] ? '💜 You and ' : '♡ ') + (1200 + i*317 + (liked[i] ? 1 : 0)).toLocaleString() + (liked[i] ? ' others' : ' likes') + ' · double-tap to like';
-  }
-  function clock(){ try{ $('vcClock').textContent = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }).format(new Date()); }catch(e){} }
-  $('vcPhoneBtn').addEventListener('click', e => { e.stopPropagation(); clock(); show(i); box.classList.add('on'); box.setAttribute('aria-hidden', 'false'); $('vcPhoneBtn').querySelector('.vcDot').style.display = 'none'; });
-  box.addEventListener('click', e => { if(e.target === box){ box.classList.remove('on'); box.setAttribute('aria-hidden', 'true'); } });
-  $('vcPrev').onclick = e => { e.stopPropagation(); show(i - 1, -1); };
-  $('vcNext').onclick = e => { e.stopPropagation(); show(i + 1, 1); };
-  let last = 0, sx = null;
-  const shot = box.querySelector('.shot');
-  shot.addEventListener('pointerdown', e => { sx = e.clientX; });
-  shot.addEventListener('pointerup', e => {
-    const dx = sx == null ? 0 : e.clientX - sx; sx = null;
-    if(Math.abs(dx) > 40){ show(i + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); return; }
-    const t = Date.now(); if(t - last < 320){ liked[i] = !liked[i]; localStorage.setItem('vcLiked', JSON.stringify(liked)); const h = $('vcHeart'); h.classList.remove('pop'); void h.offsetWidth; if(liked[i]) h.classList.add('pop'); show(i); } last = t;
-  });
-  addEventListener('keydown', e => { if(!box.classList.contains('on')) return; if(e.key === 'Escape') box.classList.remove('on'); if(e.key === 'ArrowRight') show(i + 1, 1); if(e.key === 'ArrowLeft') show(i - 1, -1); });
-  // splash: one of our photos behind "WELCOME TO LEONIDA"
-  function splash(){ const sp = $('splash'); if(!sp) return;
-    if(document.body.dataset.theme === 'gta6' && !sp.classList.contains('gone')){
-      sp.style.backgroundImage = `linear-gradient(rgba(12,3,24,.35),rgba(12,3,24,.7)),url(${P[Math.random()*P.length|0].src})`;
-      sp.style.backgroundSize = 'cover'; sp.style.backgroundPosition = 'center 30%'; sp.style.backdropFilter = 'none';
-    } else if(document.body.dataset.theme !== 'gta6'){ sp.style.backgroundImage = ''; sp.style.backdropFilter = ''; } }
-  new MutationObserver(splash).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] }); splash();
-})();
-</script>
+<!-- Vice City Nights phone (gta6 only): Snapmatic, Messages, Jobs, Photos - 2026-12-18 (was the 3-photo phone; that is now the Photos app) -->
+<link rel="stylesheet" href="vcphone/phone.css?v=2">
+<script src="vcphone/phone.js?v=4" defer></script>
 </body>
 </html>

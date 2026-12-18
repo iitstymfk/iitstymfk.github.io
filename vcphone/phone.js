@@ -1,0 +1,350 @@
+/* Vice City Nights phone (gta6 theme only) - 2026-12-18
+   Home screen + Snapmatic (posts, videos, profiles) + Messages (random texts + job offers) + Jobs + Photos (the original 3 pictures). */
+(function(){
+const M = 'vcphone/media/';
+const $ = id => document.getElementById(id);
+const LS = (k, d) => { try{ const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; }catch(e){ return d; } };
+const SV = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+const pick = a => a[Math.random() * a.length | 0];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const on = () => document.body.dataset.theme === 'gta6';
+
+/* ---------------- accounts ---------------- */
+const A = {
+  liora:  { h: 'liora.vc', n: 'Liora 💜', av: M + 'av_liora.webp', e: '💜', v: 1, bio: 'night drives · silver eyes · don\'t ask where the money came from 🌙', fol: '1.2M', fing: 214 },
+  sienna: { h: 'sienna.wildside', n: 'Sienna 🔥', av: M + 'av_sienna.webp', e: '🔥', v: 1, bio: 'gator wrangler (amateur) 🐊 · dirt bikes · Liora\'s bad influence', fol: '986K', fing: 431 },
+  tyler:  { h: 'iitstymfk', n: 'Tyler', av: M + 'av_tyler.webp', e: '🧢', v: 1, bio: 'Leonida · with my girl 💜', fol: '88.4K', fing: 302 },
+  fman:   { h: 'floridaman305', n: 'Florida Man', e: '🐊', bio: 'allegedly', fol: '3.1M', fing: 9 },
+  pd:     { h: 'leonida.sheriff', n: 'Leonida County Sheriff', e: '🚓', v: 1, bio: 'Official account. Do not DM tips here. Seriously.', fol: '412K', fing: 0 },
+  flam:   { h: 'flamingo.watch', n: 'Flamingo Watch', e: '🦩', bio: 'tracking every flamingo in Vice City', fol: '77K', fing: 12 },
+  mike:   { h: 'musclebeach.mike', n: 'Mike', e: '💪', bio: 'leg day is a myth', fol: '240K', fing: 1800 },
+  news:   { h: 'vice.news24', n: 'Vice News 24', e: '📺', v: 1, bio: 'Breaking news from all over Leonida', fol: '2.4M', fing: 3 },
+  yacht:  { h: 'yachtlife.vc', n: 'Yacht Life VC', e: '🛥️', bio: 'every night is a party', fol: '154K', fing: 88 },
+  // 2026-12-18 Tyler: more random locals, each with their own account
+  gran:   { h: 'burnout.betty', n: 'Betty, 81', e: '👵', bio: 'retired. not slowing down. grandkids: 9. speeding tickets: 40', fol: '1.9M', fing: 12 },
+  gtour:  { h: 'gary.on.vacation', n: 'Gary (on vacation)', e: '🌺', bio: 'first time in Leonida!!! everyone is so friendly', fol: '2.2K', fing: 980 },
+  realtor:{ h: 'sold.by.sandra', n: 'Sandra · Vice Realty', e: '🏡', v: 1, bio: 'luxury homes · flood zone? never heard of it · DM for listings', fol: '61K', fing: 4100 },
+  dj:     { h: 'dj.neon.nate', n: 'DJ Neon Nate', e: '🎧', v: 1, bio: 'Vice Beach every Friday · bookings in bio', fol: '804K', fing: 220 },
+  fisher: { h: 'captain.earl', n: 'Captain Earl', e: '🎣', bio: '40 years on the water. the fish are getting bigger. I am not lying', fol: '33K', fing: 7 },
+  food:   { h: 'cafecito.truck', n: 'Cafecito Truck', e: '☕', bio: 'best cubano in Little Cuba · open till 4 AM', fol: '128K', fing: 300 },
+  lambo:  { h: 'parked.like.a.king', n: 'Bad Parking VC', e: '🅿️', bio: 'exposing the worst parking in Vice City. send submissions', fol: '540K', fing: 1 },
+  weather:{ h: 'leonida.weather', n: 'Leonida Weather', e: '🌀', v: 1, bio: 'storms, sun, more storms. stay safe out there', fol: '1.1M', fing: 5 },
+  skate:  { h: 'roller.rosa', n: 'Rosa', e: '🛼', bio: 'boardwalk queen · sunset sessions · no I will not teach you', fol: '96K', fing: 412 },
+  iggy:   { h: 'iggy.the.iguana', n: 'Iggy', e: '🦎', bio: 'just a guy. living my best life. in your pool.', fol: '2.7M', fing: 0 },
+  wed:    { h: 'beach.weddings.vc', n: 'Vice Beach Weddings', e: '💍', bio: 'your perfect day, by the ocean 🌊 (we are not liable)', fol: '18K', fing: 90 },
+};
+const av = k => { const a = A[k]; return `<div class="av" data-acct="${k}">${a.av ? `<img src="${a.av}" alt="" onerror="this.parentNode.textContent='${a.e}'">` : a.e}</div>`; };
+
+/* ---------------- posts (newest first) ---------------- */
+const POSTS = [
+  { id: 'bank', a: 'liora', vid: 'two_bank', loc: 'Leonida First National Bank', likes: 482113, cap: 'quick errand with @sienna.wildside 💸💸 #notarobbery', cm: [['sienna', 'WE ARE SO BACK'], ['pd', 'Ma\'am this is evidence'], ['fman', 'legend behavior']] },
+  { id: 'gator', a: 'sienna', vid: 'two_gator', loc: 'Grassrivers', likes: 391220, cap: 'he started it 🐊 @liora.vc was NO help', cm: [['liora', 'I was documenting!!'], ['fman', 'respect 🐊🤝'], ['flam', 'please leave the wildlife alone']] },
+  { id: 'getaway', a: 'liora', vid: 'two_getaway', loc: 'Vice City, Ocean Drive', likes: 356980, cap: 'the getaway is the fun part 🚓💨', cm: [['sienna', 'turn left TURN LEFT'], ['pd', 'We can see your location tag.']] },
+  { id: 'news1', a: 'news', img: 'npc_crash', loc: 'Vice Beach Road', likes: 12873, cap: 'BREAKING: sports car meets palm tree. Palm tree wins. Two women seen laughing nearby.', cm: [['sienna', 'wasn\'t us 👀'], ['liora', 'wasn\'t us 💜']] },
+  { id: 'bike', a: 'sienna', vid: 'sienna_bike', loc: 'Mount Kalaga dunes', likes: 220145, cap: 'send it 🏍️ (I did not land it)', cm: [['liora', 'she did not land it'], ['mike', 'core strength 💪']] },
+  { id: 'jetski', a: 'liora', vid: 'liora_jetski', loc: 'Biscayne Bay', likes: 301877, cap: 'the cops have boats now?? 🌊', cm: [['sienna', 'wait for meeee'], ['yacht', 'pull up to the party 🛥️']] },
+  { id: 'cops', a: 'sienna', vid: 'two_cops', loc: 'Little Cuba', likes: 278411, cap: 'cardio day w/ @liora.vc 🏃‍♀️💎', cm: [['pd', 'Stop running.'], ['liora', 'never 💜']] },
+  { id: 'fman1', a: 'fman', img: 'npc_florida_man', loc: 'Kelly County Walmart lot', likes: 902334, cap: 'found my emotional support gator in the parking lot. his name is Kevin', cm: [['sienna', 'KEVIN 😭'], ['flam', 'that is not a flamingo']] },
+  { id: 'club', a: 'liora', img: 'liora_club', loc: 'Club Neon, Vice City', likes: 512004, cap: 'out tonight 🌙', cm: [['tyler', 'wow 💜'], ['sienna', 'save me a spot!!']] },
+  { id: 'dirt', a: 'sienna', img: 'two_dirtbike', loc: 'Leonida Keys trail', likes: 198223, cap: 'muddy girls club 🏍️🏍️', cm: [['liora', 'my hair will never recover'], ['mike', 'nice']] },
+  { id: 'flam1', a: 'flam', img: 'npc_flamingo', loc: 'Vice City Mall', likes: 44120, cap: 'Flamingos #212 to #217 spotted shopping at sunset. Peaceful.', cm: [['fman', 'kevin wants to meet them']] },
+  { id: 'gas', a: 'sienna', img: 'two_gas', loc: '24/7 on Route 1', likes: 166009, cap: 'snack run 🍫 (we paid. mostly.)', cm: [['liora', 'I paid for the slushie'], ['pd', 'The cashier says otherwise.']] },
+  { id: 'rooftop', a: 'liora', img: 'liora_rooftop', loc: 'Downtown Vice City', likes: 420778, cap: 'they found my good side 🚁', cm: [['sienna', 'ICON'], ['news', 'Live footage now on Vice News 24']] },
+  { id: 'mike1', a: 'mike', img: 'npc_gym', loc: 'Muscle Beach', likes: 61022, cap: 'sun out, guns out ☀️💪', cm: [['sienna', 'teach me'], ['liora', 'please put a shirt on']] },
+  { id: 'airboat', a: 'sienna', img: 'sienna_airboat', loc: 'Grassrivers', likes: 187331, cap: 'swamp therapy 🐊💨', cm: [['liora', 'you smell like swamp now'], ['fman', 'kevin\'s cousins!!']] },
+  { id: 'beach', a: 'liora', img: 'two_beach', loc: 'Vice Beach', likes: 377451, cap: 'beach day with my favorite menace ☀️ @sienna.wildside', cm: [['sienna', '💜🔥'], ['tyler', 'best two']] },
+  { id: 'yacht1', a: 'yacht', img: 'npc_party', loc: 'Biscayne Bay', likes: 30554, cap: 'fireworks over the bay 🎆 every night this week', cm: [['liora', 'see you there 🌙']] },
+  { id: 'motel', a: 'sienna', img: 'sienna_selfie', loc: 'Pink Palms Motel', likes: 255870, cap: 'hideout hotel ✨ do not tell anyone where we are', cm: [['pd', 'Thank you for the location tag.'], ['sienna', 'DELETE THIS']] },
+  { id: 'gran1', a: 'gran', img: 'npc_grandma', loc: 'Leonida Senior Center lot', likes: 1204556, cap: 'bingo was cancelled so I made my own fun 🔥', cm: [['sienna', 'BETTY IS MY HERO'], ['pd', 'Ma\'am. Again?'], ['liora', 'goals 💜']] },
+  { id: 'tour1', a: 'gtour', img: 'npc_tourist', loc: 'Vice City Golf Club', likes: 8890, cap: 'met a local on the golf course!! very friendly guy, great swing. didn\'t get his name', cm: [['fman', 'that\'s kevin\'s uncle'], ['flam', 'Gary that is an alligator'], ['iggy', 'he\'s cool']] },
+  { id: 'real1', a: 'realtor', img: 'npc_realtor', loc: 'Star Island', likes: 20411, cap: 'JUST SOLD ✨ 6 bed, 8 bath, 1 alligator (included). Who\'s next?', cm: [['liora', 'how much for the roof'], ['weather', 'Flood zone A.']] },
+  { id: 'dj1', a: 'dj', img: 'npc_dj', loc: 'Vice Beach', likes: 377210, cap: 'last night was INSANE 🔊 who was the girl climbing the speaker', cm: [['sienna', 'no idea 👀'], ['liora', '@sienna.wildside...']] },
+  { id: 'fish1', a: 'fisher', img: 'npc_fisher', loc: 'Port Gellhorn docks', likes: 15022, cap: 'caught this one with my bare hands. took 6 hours. my back is gone', cm: [['mike', 'respect the grind 💪'], ['fman', 'that fish could take me']] },
+  { id: 'food1', a: 'food', img: 'npc_foodtruck', loc: 'Little Cuba', likes: 48230, cap: 'open till 4 AM 🥪☕ the line is worth it, trust', cm: [['liora', 'we\'ll be there at 3:59'], ['pd', 'Two cafecitos for the station please']] },
+  { id: 'lambo1', a: 'lambo', img: 'npc_lambo', loc: 'Vice City strip mall', likes: 219844, cap: 'four spaces. FOUR. at a nail salon on a tuesday.', cm: [['sienna', 'want me to move it? 😇'], ['fman', 'respect honestly']] },
+  { id: 'wed1', a: 'wed', img: 'npc_wedding', loc: 'Vice Beach', likes: 66501, cap: 'love is in the air 💕 (the groom was in the ocean shortly after)', cm: [['liora', 'this is so sweet'], ['dj', 'I played this wedding lol']] },
+  { id: 'storm1', a: 'weather', img: 'npc_storm', loc: 'Vice City', likes: 410920, cap: '⚠️ Storm warning tonight. Stay inside. Do NOT go jet skiing. (looking at you)', cm: [['liora', 'too late 🌊'], ['news', 'Live coverage all night']] },
+  { id: 'donut1', a: 'pd', img: 'npc_cop_donut', loc: 'Ocean Drive', likes: 90133, cap: 'Officer Dave on patrol. Very alert. Very focused.', cm: [['sienna', 'a red convertible just went by you dave'], ['liora', 'thanks dave 💜']] },
+  { id: 'skate1', a: 'skate', img: 'npc_rollers', loc: 'Vice Beach boardwalk', likes: 132778, cap: 'sunset session 🛼🌅', cm: [['sienna', 'teach me!!'], ['skate', '@sienna.wildside no']] },
+  { id: 'iggy1', a: 'iggy', img: 'npc_iguana', loc: 'somebody\'s pool, Star Island', likes: 2730115, cap: 'they said "private property". I said "relax". 😎', cm: [['realtor', 'GET OUT OF MY LISTING'], ['fman', 'king'], ['liora', 'iconic']] },
+  { id: 'us1', a: 'tyler', src: 'pics/gta6_us1.webp', loc: 'Ocean Drive', likes: 120334, cap: 'sunset on Ocean Drive with @liora.vc', cm: [['liora', '💜💜💜']] },
+];
+const MISSING = {};     // media that isn't on the site yet is hidden
+const key = p => p.vid || p.img || p.src;
+const mediaSrc = p => p.src || (M + (p.vid || p.img) + '.webp');
+
+/* ---------------- messages ---------------- */
+const C = {
+  liora:  { n: 'Liora 💜', k: 'liora' },
+  sienna: { n: 'Sienna 🔥', k: 'sienna' },
+  lucia:  { n: 'Lucia', e: '🌴' },
+  jason:  { n: 'Jason', e: '🧢' },
+  dave:   { n: 'Dirt Bike Dave', e: '🏍️' },
+  unk:    { n: '+1 (305) ███-████', e: '❔' },
+  mom:    { n: 'Mom', e: '👩' },
+  bank:   { n: 'Leonida Bank Alerts', e: '🏦' },
+};
+const cav = k => C[k].k ? av(C[k].k) : `<div class="av">${C[k].e}</div>`;
+const LINES = {
+  liora: ['are you awake? 🌙', 'come get me, I\'m at the pier', 'Sienna wants to "borrow" a boat. should I be worried', 'I miss you. also I need a getaway driver', 'look up, the sky is pink tonight 💜', 'saved you a seat on the roof', 'don\'t check the news. it\'s fine. everything is fine', 'did you eat? 🍜'],
+  sienna: ['BRO there\'s a gator in the pool', 'dirt bikes at 9? 🏍️', 'liora said no but liora isn\'t here', 'I need bail money. jk. unless?', 'found a bank with REALLY bad security 👀', 'kevin the gator says hi', 'race you to the keys', 'I accidentally joined a yacht party'],
+  lucia: ['you still owe me for the last job', 'keep your head down, the heat is up', 'don\'t trust anyone in Port Gellhorn', 'clean car, full tank. that\'s all I ask'],
+  jason: ['got a lead on something big', 'meet at the motel, back room', 'the guy with the boat wants cash up front', 'you seen the news? lol'],
+  dave: ['new track opened by the dunes 🔥', 'bike\'s fixed. mostly', 'bring helmets this time pls'],
+  unk: ['wrong number?', 'I know what you did on Ocean Drive', 'is this the guy selling the jet ski'],
+  mom: ['call me when you can ❤️', 'did you see the news about the bank?? be careful', 'are you eating enough'],
+  bank: ['Alert: unusual activity on your account (+$250,000)', 'Your recent deposit is under review 🙂'],
+};
+const ME = ['omw 🚗', 'lol', 'say less', 'nope', 'who is this', '💜', 'not again 😭', 'I\'m in', 'send location'];
+const BACK = { liora: ['good 💜', 'hurry', 'love you', 'hehe'], sienna: ['LETS GOOO', 'knew you would', 'lmaooo', '🔥🔥'], lucia: ['good.', 'don\'t be late'], jason: ['cool', 'bet'], dave: ['🏍️🏍️'], unk: ['...'], mom: ['❤️'], bank: ['This number does not accept replies.'] };
+const JOBS = [
+  { id: 'heist', from: 'sienna', t: 'The Bank Job', g: 'Liora & Sienna · Leonida First National', p: 'Sienna found a bank with "really bad security". Grab the bags, don\'t trip the alarm, meet Liora in the convertible.', pay: 250000, steps: ['Casing the bank…', 'Masks on…', 'Grabbing the bags…', 'Alarm!! RUN', 'Into the convertible…'] },
+  { id: 'gator', from: 'sienna', t: 'Gator Problems', g: 'Sienna · Grassrivers', p: 'Kevin the gator is back and he brought friends. Get the airboat and get Sienna out.', pay: 12000, steps: ['Starting the airboat…', 'Dodging gators…', 'Sienna is wrestling one?!', 'Pulling her on board…'] },
+  { id: 'dunes', from: 'dave', t: 'Dune Run', g: 'Dirt Bike Dave · Mount Kalaga', p: 'Race the dunes before sunset. First one to the water wins.', pay: 8000, steps: ['Revving up…', 'Big jump!', 'Mud everywhere…', 'Photo finish…'] },
+  { id: 'boat', from: 'jason', t: 'Boat Trouble', g: 'Jason · Port Gellhorn', p: 'The guy with the boat wants cash up front. Drop it off, pick up the package, no questions.', pay: 45000, steps: ['Driving to the docks…', 'Counting the cash…', 'Swapping bags…', 'Losing the tail…'] },
+  { id: 'jewels', from: 'liora', t: 'Little Cuba Sprint', g: 'Liora · Little Cuba', p: 'Liora wants to "window shop". The windows are made of diamonds. Bring running shoes.', pay: 90000, steps: ['Walking in casual…', 'Grab and go!', 'Cops on foot…', 'Down the neon alley…'] },
+  { id: 'driver', from: 'lucia', t: 'Clean Car', g: 'Lucia · Vice City', p: 'Pick Lucia up in a clean car with a full tank. Don\'t ask what\'s in the bag.', pay: 30000, steps: ['Gassing up…', 'Pickup…', 'Two stars…', 'Lost them under the bridge…'] },
+];
+const jobText = j => '📍 New job: ' + j.t + ' - ' + j.p.split('. ')[0] + '.';
+let msgs = LS('vcMsgs', null), cash = LS('vcCash', 0), jobsOn = LS('vcJobs', ['heist']), jobsDone = LS('vcJobsDone', []), liked = LS('vcPostLiked', {}), unread = LS('vcUnread', 2), ord = LS('vcOrder', {});
+if(!msgs){ msgs = { liora: [{ f: 'liora', t: 'come find me on Snapmatic 💜', new: 1 }], sienna: [{ f: 'sienna', t: jobText(JOBS[0]), job: 'heist', new: 1 }] }; }
+const save = () => { for(const k in msgs) msgs[k] = msgs[k].slice(-40); SV('vcMsgs', msgs); SV('vcCash', cash); SV('vcJobs', jobsOn); SV('vcJobsDone', jobsDone); SV('vcPostLiked', liked); SV('vcUnread', unread); SV('vcOrder', ord); };
+
+/* ---------------- DOM ---------------- */
+document.body.insertAdjacentHTML('beforeend', `
+<button id="vcPhoneBtn" aria-label="Open phone" title="Phone">📱<span class="vcDot"></span></button>
+<div id="vcToast" role="status"></div>
+<div id="vcPhone" aria-hidden="true"><div class="ph">
+  <div class="isl"></div><div class="bar"><span class="vcClock">9:41</span><span>5G ▮▮▮ 🔋</span></div>
+  <div class="ban" id="vcBan"></div>
+  <div class="scr on" id="vcHome">
+    <div class="hc"><div class="t vcClock">9:41</div><div class="d" id="vcDate"></div></div>
+    <div class="grid">
+      <button class="ap" data-go="vcSnap"><i style="background:linear-gradient(45deg,#ffd166,#ff4fb4,#9b5cff)">📸</i>Snapmatic</button>
+      <button class="ap" data-go="vcMsg"><i style="background:linear-gradient(#5df27a,#1fbf43)">💬</i>Messages<span class="bd" id="vcMsgBd"></span></button>
+      <button class="ap" data-go="vcJob"><i style="background:linear-gradient(#ffd166,#ff9a3c)">💼</i>Jobs<span class="bd" id="vcJobBd"></span></button>
+      <button class="ap" data-go="vcPhotos"><i style="background:linear-gradient(#fff,#ddd);color:#000">🌸</i>Photos</button>
+    </div>
+    <div class="dock">
+      <button class="ap" data-go="vcSnap"><i style="background:linear-gradient(45deg,#ffd166,#ff4fb4,#9b5cff)">📸</i></button>
+      <button class="ap" data-go="vcMsg"><i style="background:linear-gradient(#5df27a,#1fbf43)">💬</i></button>
+      <button class="ap" data-go="vcJob"><i style="background:linear-gradient(#ffd166,#ff9a3c)">💼</i></button>
+      <button class="ap" data-go="vcPhotos"><i style="background:linear-gradient(#fff,#ddd);color:#000">🌸</i></button>
+    </div>
+  </div>
+  <div class="scr" id="vcSnap"><div class="hd"><button class="bk" data-home>‹</button><div class="tt">Snapmatic</div><span style="font-size:18px;opacity:.9">♡ ✈</span></div><div class="body" id="vcFeed"></div></div>
+  <div class="scr" id="vcProf"><div class="hd"><button class="bk" data-go="vcSnap">‹</button><div class="tt" id="vcProfH" style="font-size:16px"></div></div><div class="body" id="vcProfB"></div></div>
+  <div class="scr" id="vcMsg"><div class="hd"><button class="bk" data-home>‹</button><div class="tt">Messages</div></div><div class="body" id="vcThreads"></div></div>
+  <div class="scr" id="vcChat"><div class="hd"><button class="bk" data-go="vcMsg">‹</button><div id="vcChatAv"></div><div class="tt" id="vcChatN" style="font-size:16px"></div></div>
+    <div class="chat" id="vcChatB"></div><div class="reply" id="vcReply"></div></div>
+  <div class="scr" id="vcJob"><div class="hd"><button class="bk" data-home>‹</button><div class="tt">Jobs</div></div><div class="cash" id="vcCash"></div><div class="body" id="vcJobs"></div></div>
+  <div class="scr" id="vcPhotos"><div class="hd"><button class="bk" data-home>‹</button><div class="tt">📸 Photos</div></div>
+    <div class="shot"><img id="vcImg" alt=""><div class="heart" id="vcHeart">💜</div><div class="cap" id="vcCap"></div></div>
+    <div class="likes" id="vcLikes"></div>
+    <div class="nav"><button id="vcPrev" aria-label="Previous">‹</button><div class="dots" id="vcDots"></div><button id="vcNext" aria-label="Next">›</button></div></div>
+  <div class="passed" id="vcPassed"><div>MISSION PASSED<small id="vcPay"></small></div></div>
+  <div class="homebar" data-home></div>
+</div></div>`);
+const box = $('vcPhone'), btn = $('vcPhoneBtn');
+let cur = 'vcHome', chatWith = null;
+
+function clock(){ try{ const d = new Date(), tz = { timeZone: 'America/New_York' };
+  document.querySelectorAll('#vcPhone .vcClock').forEach(e => e.textContent = new Intl.DateTimeFormat('en-US', Object.assign({ hour: 'numeric', minute: '2-digit' }, tz)).format(d).replace(/\s?[AP]M/, ''));
+  $('vcDate').textContent = new Intl.DateTimeFormat('en-US', Object.assign({ weekday: 'long', month: 'long', day: 'numeric' }, tz)).format(d); }catch(e){} }
+function go(id){
+  document.querySelectorAll('#vcPhone .scr').forEach(s => s.classList.toggle('on', s.id === id)); cur = id;
+  document.querySelectorAll('#vcPhone video').forEach(v => { if(!v.closest('.scr.on')) v.pause(); });
+  if(id === 'vcSnap'){ feed(); setTimeout(watchVids, 50); }
+  if(id === 'vcMsg') threads(); if(id === 'vcJob') jobs(); if(id === 'vcPhotos') show(pi);
+}
+function badges(){
+  const j = jobsOn.filter(x => !jobsDone.includes(x)).length;
+  $('vcMsgBd').style.display = unread ? 'block' : 'none'; $('vcMsgBd').textContent = unread;
+  $('vcJobBd').style.display = j ? 'block' : 'none'; $('vcJobBd').textContent = j;
+  const n = unread + j, d = btn.querySelector('.vcDot'); d.textContent = n; d.style.display = n ? 'block' : 'none';
+}
+function open(){ clock(); badges(); box.classList.add('on'); box.setAttribute('aria-hidden', 'false'); $('vcToast').classList.remove('on'); if(cur === 'vcSnap' || cur === 'vcProf') setTimeout(watchVids, 50); }
+function close(){ box.classList.remove('on'); box.setAttribute('aria-hidden', 'true'); document.querySelectorAll('#vcPhone video').forEach(v => v.pause()); }
+btn.addEventListener('click', e => { e.stopPropagation(); open(); });
+box.addEventListener('click', e => {
+  if(e.target === box) return close();
+  e.stopPropagation();
+  const g = e.target.closest('[data-go]'); if(g) return go(g.dataset.go);
+  if(e.target.closest('[data-home]')) return go('vcHome');
+  const ac = e.target.closest('[data-acct]'); if(ac && A[ac.dataset.acct]) return prof(ac.dataset.acct);
+});
+addEventListener('keydown', e => { if(!box.classList.contains('on')) return;
+  if(e.key === 'Escape') close(); if(cur === 'vcPhotos' && e.key === 'ArrowRight') show(pi + 1, 1); if(cur === 'vcPhotos' && e.key === 'ArrowLeft') show(pi - 1, -1); });
+
+/* ---------------- Snapmatic ---------------- */
+const tag = s => esc(s).replace(/@([\w.]+)/g, (m, h) => { const k = Object.keys(A).find(x => A[x].h === h); return k ? `<b class="tag" data-acct="${k}">@${h}</b>` : m; }).replace(/#(\w+)/g, '<span class="tag">#$1</span>');
+const ago = i => i < 4 ? (i * 7 + 3) + ' minutes ago' : i < 12 ? (i - 2) + ' hours ago' : (i - 10) + ' days ago';
+function postHTML(p, i){
+  const a = A[p.a], lk = liked[p.id], src = mediaSrc(p);
+  const media = p.vid ? `<video src="${M + p.vid}.mp4" poster="${src}" muted loop playsinline preload="none"></video><button class="snd" aria-label="Sound">🔇</button>` : `<img src="${src}" alt="" loading="lazy">`;
+  return `<div class="post" data-id="${p.id}">
+    <div class="ph1">${av(p.a)}<div class="who" data-acct="${p.a}"><b>${a.h}</b>${a.v ? ' <span class="vf">✔</span>' : ''}<small>${esc(p.loc)}</small></div><span style="opacity:.6">•••</span></div>
+    <div class="media${/^two_|^npc_party/.test(p.vid || p.img || '') ? ' wide' : ''}">${media}<div class="snapf">Snapmatic</div><div class="heart">💜</div></div>
+    <div class="acts"><button class="lk ${lk ? 'on' : ''}" aria-label="Like">${lk ? '♥' : '♡'}</button><button aria-label="Comment">💬</button><button aria-label="Share">✈</button></div>
+    <div class="txt"><div class="lks">${(p.likes + (lk ? 1 : 0)).toLocaleString()} likes</div>
+      <div><b data-acct="${p.a}">${a.h}</b> ${tag(p.cap)}</div>
+      ${(p.cm || []).map(c => `<div class="cm"><b data-acct="${c[0]}">${A[c[0]].h}</b> ${tag(c[1])}</div>`).join('')}
+      <div class="tm">${ago(i)}</div></div></div>`;
+}
+// 2026-12-18 Tyler: his own account is @iitstymfk and only the Ocean Drive photo (us1) is posted on it
+// a slightly different feed each visit: Liora/Sienna videos stay near the top, the rest shuffles
+const visible = () => POSTS.filter(p => !MISSING[key(p)]);
+function feedOrder(){
+  const day = new Date().toDateString();
+  if(ord.day !== day || !ord.ids || POSTS.some(p => !ord.ids.includes(p.id))){ const v = POSTS.filter(p => p.vid), r = POSTS.filter(p => !p.vid).sort(() => Math.random() - .5), out = [];
+    v.sort(() => Math.random() - .5); while(v.length || r.length){ if(v.length) out.push(v.shift()); if(r.length) out.push(r.shift()); if(r.length) out.push(r.shift()); }
+    ord = { day: day, ids: out.map(p => p.id) }; save(); }
+  return ord.ids.map(id => POSTS.find(p => p.id === id)).filter(p => p && !MISSING[key(p)]);
+}
+function feed(){
+  const st = ['liora', 'sienna', 'tyler', 'iggy', 'gran', 'fman', 'dj', 'pd', 'weather', 'flam', 'skate', 'mike', 'news', 'food', 'lambo', 'yacht', 'realtor', 'fisher', 'gtour', 'wed'];
+  $('vcFeed').innerHTML = `<div class="stories">${st.map(k => `<div class="st" data-acct="${k}"><div class="av"><div>${A[k].av ? `<img src="${A[k].av}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.parentNode.textContent='${A[k].e}'">` : A[k].e}</div></div><span>${A[k].h}</span></div>`).join('')}</div>`
+    + feedOrder().map(postHTML).join('');
+  wire($('vcFeed'));
+}
+function wire(root){
+  root.querySelectorAll('.post').forEach(el => {
+    const p = POSTS.find(x => x.id === el.dataset.id), m = el.querySelector('.media'), v = m.querySelector('video'), img = m.querySelector('img');
+    const miss = () => { MISSING[key(p)] = 1; el.remove(); };
+    if(img){ img.onerror = miss; if(img.complete && !img.naturalWidth && img.src) miss(); }
+    if(v){ const t = new Image(); t.onerror = miss; t.src = v.poster;
+      m.querySelector('.snd').onclick = e => { e.stopPropagation(); v.muted = !v.muted; e.target.textContent = v.muted ? '🔇' : '🔊';
+        if(!v.muted) document.querySelectorAll('#vcPhone video').forEach(o => { if(o !== v){ o.muted = true; const b = o.parentNode.querySelector('.snd'); if(b) b.textContent = '🔇'; } });
+        v.play().catch(() => {}); }; }
+    const like = force => { liked[p.id] = force || !liked[p.id]; save(); const b = el.querySelector('.lk'); b.classList.toggle('on', !!liked[p.id]); b.textContent = liked[p.id] ? '♥' : '♡';
+      el.querySelector('.lks').textContent = (p.likes + (liked[p.id] ? 1 : 0)).toLocaleString() + ' likes';
+      if(liked[p.id]){ const h = m.querySelector('.heart'); h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop'); } };
+    el.querySelector('.lk').onclick = e => { e.stopPropagation(); like(); };
+    let last = 0; m.addEventListener('click', e => { if(e.target.closest('.snd')) return; const t = Date.now(); if(t - last < 320) like(true); last = t; });
+  });
+}
+// plays the video that is most on screen in the open app (checked on scroll; IntersectionObserver was unreliable)
+function watchVids(){
+  const sc = document.querySelector('#vcPhone .scr.on .body'); if(!sc) return;
+  const R = sc.getBoundingClientRect(); let best = null, bestA = 0;
+  sc.querySelectorAll('video').forEach(v => { const r = v.getBoundingClientRect(), vis = Math.max(0, Math.min(r.bottom, R.bottom) - Math.max(r.top, R.top)) / (r.height || 1);
+    if(vis > .6 && vis > bestA){ best = v; bestA = vis; } });
+  sc.querySelectorAll('video').forEach(v => { if(v === best){ if(v.paused){ v.preload = 'auto'; v.play().catch(() => {}); } } else if(!v.paused) v.pause(); });
+}
+setInterval(() => { if(box.classList.contains('on') && (cur === 'vcSnap' || cur === 'vcProf')) watchVids(); }, 1000);   // backup for browsers that skip scroll events
+let wvT = 0; ['vcFeed', 'vcProfB'].forEach(id => $(id).addEventListener('scroll', () => { clearTimeout(wvT); wvT = setTimeout(watchVids, 120); }, { passive: true }));
+function prof(k){
+  const a = A[k], ps = visible().filter(p => p.a === k);
+  $('vcProfH').innerHTML = a.h + (a.v ? ' <span class="vf">✔</span>' : '');
+  $('vcProfB').innerHTML = `<div class="prof">${av(k)}<div class="nums"><div><b>${ps.length}</b>posts</div><div><b>${a.fol}</b>followers</div><div><b>${a.fing}</b>following</div></div></div>
+    <div class="bio"><b>${esc(a.n)}</b><br>${esc(a.bio)}</div>
+    <div class="pgrid">${ps.map(p => `<div data-open="${p.id}" style="background-image:url('${mediaSrc(p)}')">${p.vid ? '<span>▶</span>' : ''}</div>`).join('') || '<p style="grid-column:1/-1;text-align:center;opacity:.6;font-size:12px">No posts yet</p>'}</div>
+    <div id="vcProfPost"></div>`;
+  $('vcProfB').querySelectorAll('[data-open]').forEach(d => d.onclick = e => { e.stopPropagation();
+    const p = POSTS.find(x => x.id === d.dataset.open); $('vcProfPost').innerHTML = postHTML(p, POSTS.indexOf(p)); wire($('vcProfPost'));
+    $('vcProfPost').scrollIntoView({ behavior: 'smooth' }); setTimeout(watchVids, 50); });
+  go('vcProf'); setTimeout(watchVids, 50);
+}
+
+/* ---------------- Messages ---------------- */
+const lastAt = k => (msgs[k].slice(-1)[0] || {}).at || 0;
+function threads(){
+  const ks = Object.keys(msgs).sort((a, b) => lastAt(b) - lastAt(a));
+  $('vcThreads').innerHTML = ks.map(k => { const l = msgs[k].slice(-1)[0] || { t: '' };
+    return `<div class="th ${msgs[k].some(m => m.new) ? 'un' : ''}" data-chat="${k}">${cav(k)}<div class="mid"><b>${esc(C[k].n)}</b><div>${l.f === 'me' ? 'You: ' : ''}${esc(l.t)}</div></div><div class="tm">${l.at ? new Date(l.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}</div></div>`; }).join('');
+  $('vcThreads').querySelectorAll('[data-chat]').forEach(d => d.onclick = e => { e.stopPropagation(); chat(d.dataset.chat); });
+}
+function chat(k){
+  chatWith = k; let n = 0; msgs[k].forEach(m => { if(m.new){ n++; delete m.new; } }); unread = Math.max(0, unread - n); save(); badges();
+  $('vcChatAv').innerHTML = cav(k); $('vcChatN').textContent = C[k].n; go('vcChat'); drawChat();
+}
+function drawChat(){
+  const k = chatWith;
+  $('vcChatB').innerHTML = msgs[k].map(m => m.job ? `<div class="bub job">${esc(m.t)}<br><button data-jobgo>💼 Open Jobs</button></div>` : `<div class="bub ${m.f === 'me' ? 'me' : ''}">${esc(m.t)}</div>`).join('') + '<div class="typing" id="vcTyping"><i></i><i></i><i></i></div>';
+  $('vcChatB').querySelectorAll('[data-jobgo]').forEach(b => b.onclick = e => { e.stopPropagation(); go('vcJob'); });
+  $('vcChatB').scrollTop = 1e6;
+  $('vcReply').innerHTML = ME.slice().sort(() => Math.random() - .5).slice(0, 3).map(o => `<button>${esc(o)}</button>`).join('');
+  $('vcReply').querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation();
+    msgs[k].push({ f: 'me', t: b.textContent, at: Date.now() }); save(); drawChat();
+    $('vcTyping').classList.add('on'); $('vcChatB').scrollTop = 1e6;
+    setTimeout(() => { msgs[k].push({ f: k, t: pick(BACK[k] || ['ok']), at: Date.now() }); save(); if(cur === 'vcChat' && chatWith === k) drawChat(); }, 1200 + Math.random() * 1500); });
+}
+function addJobMsg(j){ jobsOn.push(j.id); const m = { f: j.from, t: jobText(j), job: j.id, at: Date.now(), new: 1 }; (msgs[j.from] = msgs[j.from] || []).push(m); return m; }
+function incoming(){
+  if(!on()) return;
+  const k = Math.random() < .55 ? pick(['liora', 'sienna']) : pick(Object.keys(LINES));
+  const nj = JOBS.find(j => j.from === k && !jobsOn.includes(j.id));
+  let m;
+  if(nj && Math.random() < .45) m = addJobMsg(nj);
+  else { m = { f: k, t: pick(LINES[k]), at: Date.now(), new: 1 }; (msgs[k] = msgs[k] || []).push(m); }
+  if(box.classList.contains('on') && cur === 'vcChat' && chatWith === k){ delete m.new; drawChat(); }
+  else { unread++; notify(k, m.t); }
+  save(); badges(); if(cur === 'vcMsg') threads(); if(cur === 'vcJob') jobs();
+}
+let banT = 0;
+function notify(k, t){
+  btn.classList.remove('buzz'); void btn.offsetWidth; btn.classList.add('buzz');
+  const html = `<div class="ic" style="background:#1fbf43">💬</div><div><b>${esc(C[k].n)}</b>${esc(t)}</div>`;
+  if(box.classList.contains('on')){ const b = $('vcBan'); b.innerHTML = html; b.classList.add('on'); b.onclick = e => { e.stopPropagation(); b.classList.remove('on'); chat(k); };
+    clearTimeout(banT); banT = setTimeout(() => b.classList.remove('on'), 4000); }
+  else { const ts = $('vcToast'); ts.innerHTML = html; ts.classList.remove('on'); void ts.offsetWidth; ts.classList.add('on'); ts.onclick = e => { e.stopPropagation(); open(); chat(k); };
+    clearTimeout(banT); banT = setTimeout(() => ts.classList.remove('on'), 5000); }
+}
+(function loop(){ setTimeout(() => { if(!document.hidden) incoming(); loop(); }, 25000 + Math.random() * 30000); })();
+setTimeout(() => { if(on() && !document.hidden) incoming(); }, 9000);
+
+/* ---------------- Jobs ---------------- */
+function jobs(){
+  $('vcCash').textContent = '$' + cash.toLocaleString();
+  $('vcJobs').innerHTML = JOBS.filter(j => jobsOn.includes(j.id)).map(j => { const d = jobsDone.includes(j.id);
+    return `<div class="jb ${d ? 'done' : ''}" data-j="${j.id}"><div class="jt">${esc(j.t)}</div><div class="jg">${esc(j.g)} · $${j.pay.toLocaleString()}</div><p>${esc(j.p)}</p>
+      <button>${d ? '✓ Replay' : '▶ Start'}</button><div class="prog"><i></i></div><div class="jg st" style="margin-top:4px"></div></div>`; }).join('')
+    + `<p style="text-align:center;opacity:.5;font-size:12px;padding:10px">More jobs come in by text 📍</p>`;
+  $('vcJobs').querySelectorAll('.jb').forEach(el => el.querySelector('button').onclick = e => { e.stopPropagation(); run(el, JOBS.find(j => j.id === el.dataset.j)); });
+}
+function run(el, j){
+  const b = el.querySelector('button'), pr = el.querySelector('.prog'), bar = pr.firstChild, st = el.querySelector('.st'); b.disabled = true; pr.style.display = 'block';
+  let i = 0; const n = j.steps.length;
+  (function step(){ st.textContent = j.steps[i]; bar.style.width = ((i + 1) / n * 100) + '%';
+    if(++i < n) return setTimeout(step, 1100);
+    setTimeout(() => { const first = !jobsDone.includes(j.id); if(first) jobsDone.push(j.id); const pay = first ? j.pay : Math.round(j.pay / 10); cash += pay; save(); badges();
+      $('vcPay').textContent = '+$' + pay.toLocaleString(); const P2 = $('vcPassed'); P2.classList.add('on'); setTimeout(() => { P2.classList.remove('on'); if(cur === 'vcJob') jobs(); }, 2600);
+      const nx = JOBS.find(x => !jobsOn.includes(x.id));
+      if(nx) setTimeout(() => { const m = addJobMsg(nx); unread++; save(); badges(); notify(nx.from, m.t); if(cur === 'vcJob') jobs(); }, 6000);
+    }, 900); })();
+}
+
+/* ---------------- Photos (the original 3) ---------------- */
+const P = [
+  { src: 'pics/gta6_us1.webp', cap: '<b>Tyler & Liora</b> · sunset on Ocean Drive' },
+  { src: 'pics/gta6_us2.webp', cap: '<b>Liora</b> · "I call shotgun. And the roof." 💜' },
+  { src: 'pics/gta6_us3.webp', cap: '<b>Tyler & Liora</b> · Leonida, our spot' },
+];
+const img = $('vcImg'); let pi = 0, pliked = LS('vcLiked', {});
+P.forEach(p => { const im = new Image(); im.src = p.src; });
+$('vcDots').innerHTML = P.map(() => '<i></i>').join('');
+function show(n, dir){
+  pi = (n + P.length) % P.length; img.style.opacity = 0; img.style.transform = `translateX(${(dir||0)*-30}px)`;
+  setTimeout(() => { img.src = P[pi].src; img.style.opacity = 1; img.style.transform = 'none'; }, 160);
+  $('vcCap').innerHTML = P[pi].cap;
+  [...$('vcDots').children].forEach((d, k) => d.classList.toggle('on', k === pi));
+  $('vcLikes').textContent = (pliked[pi] ? '💜 You and ' : '♡ ') + (1200 + pi*317 + (pliked[pi] ? 1 : 0)).toLocaleString() + (pliked[pi] ? ' others' : ' likes') + ' · double-tap to like';
+}
+$('vcPrev').onclick = e => { e.stopPropagation(); show(pi - 1, -1); };
+$('vcNext').onclick = e => { e.stopPropagation(); show(pi + 1, 1); };
+let plast = 0, sx = null; const shot = document.querySelector('#vcPhotos .shot');
+shot.addEventListener('pointerdown', e => { sx = e.clientX; });
+shot.addEventListener('pointerup', e => {
+  const dx = sx == null ? 0 : e.clientX - sx; sx = null;
+  if(Math.abs(dx) > 40){ show(pi + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); return; }
+  const t = Date.now(); if(t - plast < 320){ pliked[pi] = !pliked[pi]; SV('vcLiked', pliked); const h = $('vcHeart'); h.classList.remove('pop'); void h.offsetWidth; if(pliked[pi]) h.classList.add('pop'); show(pi); } plast = t;
+});
+// splash: one of our photos behind "WELCOME TO LEONIDA"
+function splash(){ const sp = $('splash'); if(!sp) return;
+  if(on() && !sp.classList.contains('gone')){
+    sp.style.backgroundImage = `linear-gradient(rgba(12,3,24,.35),rgba(12,3,24,.7)),url(${P[Math.random()*P.length|0].src})`;
+    sp.style.backgroundSize = 'cover'; sp.style.backgroundPosition = 'center 30%'; sp.style.backdropFilter = 'none';
+  } else if(!on()){ sp.style.backgroundImage = ''; sp.style.backdropFilter = ''; } }
+new MutationObserver(() => { splash(); if(!on()) close(); }).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] }); splash();
+setInterval(clock, 20000); clock(); badges();
+})();
