@@ -386,19 +386,9 @@ shot.addEventListener('pointerup', e => {
 });
 /* ---------------- Camera (2026-12-18, Tyler): stand in Vice City holding the phone up. Drag (PC) or turn the phone (gyro) to look
    around a wide street; the chaos is cut-out stickers on top (closer ones slide a bit faster = depth). Editable in ✏️ Edit → Extras. */
-const CAM = { bg: M + 'cam_bg.webp', stickers: [
-  { name: 'heli', src: M + 'cam_heli.webp', x: 30, y: 64, h: 22, d: 0.8, anim: 'hover' },
-  { name: 'boom', src: M + 'cam_boom.webp', x: 72, y: 34, h: 30, d: 0.85, anim: 'flick' },
-  { name: 'armored', src: M + 'cam_armored.webp', x: 11, y: 4, h: 30, d: 0.9 },
-  { name: 'cash', src: M + 'cam_cash.webp', x: 19, y: 0, h: 18, d: 1.15 },
-  { name: 'bankL', src: M + 'cam_bankL.webp', x: 25, y: 0, h: 50, d: 1.2, anim: 'bob' },
-  { name: 'bankS', src: M + 'cam_bankS.webp', x: 34, y: 0, h: 50, d: 1.25, anim: 'bob' },
-  { name: 'cops', src: M + 'cam_cops.webp', x: 44, y: 2, h: 42, d: 1.05 },
-  { name: 'tyler', src: M + 'cam_tyler.webp', x: 54, y: 0, h: 54, d: 1.3, anim: 'bob' },
-  { name: 'carjack', src: M + 'cam_carjack.webp', x: 65, y: 5, h: 40, d: 1.0 },
-  { name: 'copcar', src: M + 'cam_copcar.webp', x: 79, y: 0, h: 50, d: 1.15 },
-  { name: 'dirtbike', src: M + 'cam_dirtbike.webp', x: 88, y: 0, h: 44, d: 1.25, anim: 'shake' },
-  { name: 'gator', src: M + 'cam_gator.webp', x: 97, y: 0, h: 30, d: 1.1 }
+const CAM = { bg: M + 'cam_bg.webp?v=2', stickers: [
+  { name: 'boom', src: M + 'cam_boom.webp', x: 76, y: 36, h: 17, d: 1, anim: 'flick' },
+  { name: 'cash', src: M + 'cam_cash.webp', x: 44, y: 0, h: 14, d: 1.2 }
 ] };
 let camX = .5, camBuilt = '', gyroOn = false, gyro0 = null, camX0 = .5;
 function camLayout(){
