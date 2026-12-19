@@ -15,8 +15,8 @@ function h(tag, attrs, ...kids) {
 const rub = n => n == null ? '-' : (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n.toLocaleString()) + ' \u20bd';
 const mapUrl = (k, x, z) => 'index.html#' + k + (x != null ? `@${Math.round(x)},${Math.round(z)},` : '');
 const icon = id => 'https://assets.tarkov.dev/' + id + '-icon.webp';
-const TCOL = ['#d2a94a', '#5aa9d6', '#d2584a', '#7fb35a', '#b58be0', '#e0894a', '#4fc3b0', '#d77fae', '#9aa0a6', '#c6d26a'];
-const tcol = i => i < 0 ? '#2b3527' : TCOL[i % TCOL.length];
+const TCOL = ['#ff7eb6', '#9d8bff', '#ffc857', '#3ddc97', '#b58be0', '#e0894a', '#4fc3b0', '#d77fae', '#9aa0a6', '#c6d26a'];
+const tcol = i => i < 0 ? '#3b2a62' : TCOL[i % TCOL.length];
 let D = null, MAPNAME = {}, QID = {};
 const done = new Set(LS.get('done', []));
 const saveDone = () => LS.set('done', [...done]);
@@ -120,7 +120,7 @@ function renderHome() {
       h('button', { class: 'go', text: 'See available quests', onclick: () => { QS.avail = true; QS.n = 30; go('quests'); } }))));
   // position ping
   const room = LS.get('room', '');
-  const pc = h('div', { class: 'card pingcard', style: '--c:#d2584a' }, h('div', { class: 'pad' }, h('b', null, h('span', { class: 'live' + (ME ? ' on' : '') }), '\ud83d\udccd Position ping'),
+  const pc = h('div', { class: 'card pingcard', style: '--c:#ff6b6b' }, h('div', { class: 'pad' }, h('b', null, h('span', { class: 'live' + (ME ? ' on' : '') }), '\ud83d\udccd Position ping'),
     h('p', { class: 'sum', text: ME ? `Last ping: ${MAPNAME[ME.map] || ME.map}, ${Math.max(0, Math.round((Date.now() - ME.t) / 1000))}s ago.` : roomOk(room) ? 'Connected. Press the screenshot key in game and your spot shows up.' : 'On your PC run "Tarkov - Start position ping", then paste the link it shows here. Press the in-game screenshot key and your spot shows on the map.' }),
     h('p', null, h('a', { class: 'go', href: 'tarkov-ping.zip', download: 'tarkov-ping.zip', text: '\u2b07 Download the PC ping program (needs Python)' })),
     h('input', { type: 'text', placeholder: roomOk(room) ? 'Connected \u2713 (paste a new link to change)' : 'Paste your ping link here', autocomplete: 'off', onchange: e => { const m = /(tmap-[a-z0-9]{12})/i.exec(e.target.value); if (m) { LS.set('room', m[1].toLowerCase()); location.reload(); } else e.target.value = ''; } })));
@@ -148,7 +148,7 @@ function plot(m) {
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', `${x0 - pad} ${y0 - pad} ${W} ${H}`); svg.setAttribute('class', 'plot');
   const dot = (p, col, r, stroke) => { const e = document.createElementNS(NS, 'circle'); e.setAttribute('cx', p.q[0]); e.setAttribute('cy', p.q[1]); e.setAttribute('r', r * k); e.setAttribute('fill', col); if (stroke) { e.setAttribute('stroke', '#000'); e.setAttribute('stroke-width', k * .7); } e.setAttribute('opacity', stroke ? 1 : .8); svg.append(e); };
-  scav.forEach(p => dot(p, '#d2a94a', 2.2)); pmc.forEach(p => dot(p, '#5aa9d6', 2.8));
+  scav.forEach(p => dot(p, '#ffc857', 2.2)); pmc.forEach(p => dot(p, '#9d8bff', 2.8));
   ex.forEach((p, i) => {
     dot(p, m.ex[i].f === 'scav' ? '#e0764a' : m.ex[i].f === 'pmc' ? '#7fd35a' : '#c9e07a', 6.5, true);
     const t = document.createElementNS(NS, 'text'); t.setAttribute('x', p.q[0]); t.setAttribute('y', p.q[1] + 2.5 * k); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', 7.5 * k); t.setAttribute('font-weight', '800'); t.setAttribute('fill', '#10150c'); t.textContent = i + 1; svg.append(t);
@@ -160,7 +160,7 @@ function mapCard(m) {
   const nq = D.quests.filter(q => q.ob.some(o => (o.m || []).includes(m.k))).length;
   const exl = f => m.ex.map((e, i) => [e, i]).filter(([e]) => f.includes(e.f));
   const imgs = m.bosses.filter(b => b.img).slice(0, 4);
-  const card = h('div', { class: 'card', style: '--c:#7fb35a' },
+  const card = h('div', { class: 'card', style: '--c:#3ddc97' },
     h('div', { class: 'hd', onclick: () => card.classList.toggle('open') },
       h('div', { class: 't' }, h('b', { text: m.n }), h('small', { text: [m.players && m.players + ' players', m.raid && m.raid + ' min'].filter(Boolean).join(' \u00b7 ') }),
         h('div', null, m.bosses.slice(0, 3).map(b => h('span', { class: 'tag', text: b.n + ' ' + b.c + '%' })))),
@@ -168,7 +168,7 @@ function mapCard(m) {
     h('div', { class: 'bd' },
       h('p', null, h('a', { class: 'btn', href: mapUrl(m.k), text: 'Open interactive map' })),
       (() => { const s = plot(m); return s ? [h('h4', { text: 'Spawns and extracts (overview, north up)' }), s,
-        h('div', { class: 'legend' }, h('span', null, h('b', { style: 'background:#5aa9d6' }), 'PMC spawn (' + m.sp.pmc.length + ')'), h('span', null, h('b', { style: 'background:#d2a94a' }), 'Scav spawn (' + m.sp.scav.length + ')'),
+        h('div', { class: 'legend' }, h('span', null, h('b', { style: 'background:#9d8bff' }), 'PMC spawn (' + m.sp.pmc.length + ')'), h('span', null, h('b', { style: 'background:#ffc857' }), 'Scav spawn (' + m.sp.scav.length + ')'),
           h('span', null, h('b', { style: 'background:#7fd35a' }), 'PMC extract'), h('span', null, h('b', { style: 'background:#e0764a' }), 'Scav extract'), h('span', null, h('b', { style: 'background:#c9e07a' }), 'Shared'), ME && ME.map === m.k ? h('span', null, h('b', { style: 'background:#ff3b3b' }), 'You') : null)] : null; })(),
       m.lvl[0] || m.lvl[1] ? h('p', { class: 'sum', text: `Level range ${m.lvl[0] || 1}-${m.lvl[1] || '?'} \u00b7 ${nq} quests have objectives here` }) : null,
       m.bosses.length ? [h('h4', { text: 'Bosses' }), ...m.bosses.map(b => h('div', { class: 'boss' }, b.img ? h('img', { class: 'av', src: b.img, alt: '', loading: 'lazy' }) : null,
@@ -227,7 +227,7 @@ function renderTraders() {
 function renderHideout() {
   const hr = s => s < 3600 ? Math.round(s / 60) + 'm' : s < 86400 ? (s / 3600).toFixed(1) + 'h' : (s / 86400).toFixed(1) + 'd';
   for (const st of D.hideout) {
-    const card = h('div', { class: 'card', style: '--c:#5aa9d6' }, h('div', { class: 'hd', onclick: () => card.classList.toggle('open') },
+    const card = h('div', { class: 'card', style: '--c:#9d8bff' }, h('div', { class: 'hd', onclick: () => card.classList.toggle('open') },
       h('div', { class: 't' }, h('b', { text: st.n }), h('small', { text: st.lv.length + ' level' + (st.lv.length === 1 ? '' : 's') })), h('span', { class: 'arrow', text: '\u25b8' })),
       h('div', { class: 'bd' }, st.lv.map(l => [h('h4', { text: 'Level ' + l.l + (l.tm ? ' \u00b7 ' + hr(l.tm) + ' build' : '') }),
         l.st.length || l.tr.length ? h('div', null, l.st.map(([n, lv]) => h('span', { class: 'tag', text: n + ' lvl ' + lv })), l.tr.map(([n, v]) => h('span', { class: 'tag', text: n + ' loyalty ' + v }))) : null,
@@ -249,7 +249,7 @@ const MODES = [
 ];
 function itemRow(i, n) {
   const bits = [i.f ? 'Flea ' + rub(i.f) : (i.nf ? 'not sold on flea' : ''), i.b ? 'Trader ' + rub(i.b) + ' (' + i.bt + ')' : '', i.f && i.sl > 1 ? rub(Math.round(i.f / i.sl)) + '/slot' : ''].filter(Boolean);
-  return h('div', { class: 'card', style: '--c:' + (i.d > 0 ? '#7fb35a' : i.d < 0 ? '#d2584a' : '#2b3527') }, h('div', { class: 'hd' }, h('img', { src: icon(i.id), alt: '', loading: 'lazy', class: 'ico' }), h('div', { class: 't' }, h('b', { text: i.n }), h('small', { text: bits.join(' \u00b7 ') })),
+  return h('div', { class: 'card', style: '--c:' + (i.d > 0 ? '#3ddc97' : i.d < 0 ? '#ff6b6b' : '#3b2a62') }, h('div', { class: 'hd' }, h('img', { src: icon(i.id), alt: '', loading: 'lazy', class: 'ico' }), h('div', { class: 't' }, h('b', { text: i.n }), h('small', { text: bits.join(' \u00b7 ') })),
     i.d ? h('span', { class: 'tag ' + (i.d > 0 ? 'ok' : 'no'), text: (i.d > 0 ? '+' : '') + i.d + '%' }) : null));
 }
 function renderItems() {
@@ -273,7 +273,7 @@ function renderItems() {
 }
 function marketSnapshot() {
   const top = D.items.filter(i => i.f && !['gun', 'mod', 'ammo', 'key'].includes(i.ty) && !isPreset(i) && i.f >= 20000).sort((a, b) => b.f / b.sl - a.f / a.sl).slice(0, 5);
-  return h('div', { class: 'card', style: '--c:#d2a94a' }, h('div', { class: 'pad' }, h('b', { text: 'Best loot per slot' }), h('small', { class: 'sum', text: ' flea prices, ' + D.built }),
+  return h('div', { class: 'card', style: '--c:#ff7eb6' }, h('div', { class: 'pad' }, h('b', { text: 'Best loot per slot' }), h('small', { class: 'sum', text: ' flea prices, ' + D.built }),
     top.map(i => h('div', { class: 'row' }, h('span', null, h('img', { src: icon(i.id), alt: '', loading: 'lazy', style: 'width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-right:7px' }), i.n), h('span', { text: rub(i.f) + (i.sl > 1 ? ' \u00b7 ' + rub(Math.round(i.f / i.sl)) + '/slot' : '') }))),
     h('p', null, h('button', { class: 'go', text: 'All prices, flips and movers', onclick: () => go('items') }))));
 }
@@ -326,7 +326,7 @@ function syncCard() {
   const msg = h('p', { class: 'sum', text: 'Moves your level and ticked quests to another device. Open the link there, or paste a code. Nothing is stored online.' });
   const inp = h('input', { type: 'text', placeholder: 'Paste a sync link or code here', autocomplete: 'off', onchange: e => { const v = e.target.value.replace(/^.*#sync=/, ''); const n = importSync(v); msg.textContent = n === false ? 'That code did not work.' : 'Added ' + n + ' done quests.'; e.target.value = ''; if (n !== false) render(); } });
   const copy = (t, label) => h('button', { class: 'go', text: label, onclick: async e => { try { await navigator.clipboard.writeText(t()); e.target.textContent = 'Copied \u2713'; } catch { prompt('Copy this:', t()); } } });
-  return h('div', { class: 'card pingcard', style: '--c:#5aa9d6' }, h('div', { class: 'pad' }, h('b', { text: '\ud83d\udd04 Sync PC and phone' }), msg, copy(link, 'Copy sync link'), copy(enc, 'Copy code'), inp));
+  return h('div', { class: 'card pingcard', style: '--c:#9d8bff' }, h('div', { class: 'pad' }, h('b', { text: '\ud83d\udd04 Sync PC and phone' }), msg, copy(link, 'Copy sync link'), copy(enc, 'Copy code'), inp));
 }
 function syncFromHash() {
   const m = /#sync=(v1\.[0-9.a-f]+)/.exec(location.hash); if (!m) return;
@@ -341,7 +341,7 @@ window.addEventListener('appinstalled', () => { deferredInstall = null; if (D) r
 function installCard() {
   if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return null;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  return h('div', { class: 'card', style: '--c:#d2a94a' }, h('div', { class: 'pad' }, h('b', { text: '\ud83d\udcf2 Install as an app' }),
+  return h('div', { class: 'card', style: '--c:#ff7eb6' }, h('div', { class: 'pad' }, h('b', { text: '\ud83d\udcf2 Install as an app' }),
     h('p', { class: 'sum', text: ios ? 'Tap the Share button, then "Add to Home Screen". You get an icon that opens full screen and works offline.' : deferredInstall ? 'Get a home screen icon that opens full screen and works offline.' : /OPR\//.test(navigator.userAgent) ? 'Opera GX does not support installing web apps. Open this page in Google Chrome and install from there.' : /FBAN|FBAV|Instagram|Discord|Line\/|Snapchat|; wv\)/i.test(navigator.userAgent) ? 'You opened this inside another app (Discord, Facebook, etc). Tap the menu and choose "Open in Chrome" (or Safari), then come back to this card.' : 'No install button from your browser yet. In Chrome: tap the \u22ee menu, then "Add to Home screen" (or "Install app"). Open the page in Chrome itself, not inside another app, and reload once if the option is missing.' }),
     deferredInstall ? h('button', { class: 'btn', text: 'Install Tarkov Guide', onclick: async () => { deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; render(); } }) : null));
 }
