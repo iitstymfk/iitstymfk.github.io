@@ -114,6 +114,7 @@ function renderHome() {
     h('p', { class: 'sum', text: ME ? `Last ping: ${MAPNAME[ME.map] || ME.map}, ${Math.max(0, Math.round((Date.now() - ME.t) / 1000))}s ago.` : roomOk(room) ? 'Connected. Press the screenshot key in game and your spot shows up.' : 'On your PC run "Tarkov - Start position ping", then paste the link it shows here. Press the in-game screenshot key and your spot shows on the map.' }),
     h('input', { type: 'text', placeholder: roomOk(room) ? 'Connected \u2713 (paste a new link to change)' : 'Paste your ping link here', autocomplete: 'off', onchange: e => { const m = /(tmap-[a-z0-9]{12})/i.exec(e.target.value); if (m) { LS.set('room', m[1].toLowerCase()); location.reload(); } else e.target.value = ''; } })));
   view.append(pc);
+  view.append(syncCard());
   const inst = installCard(); if (inst) view.append(inst);
   if (next.length) { view.append(sec('Up next for you')); for (const q of next) view.append(h('div', { class: 'card', style: '--c:' + tcol(q.t), onclick: () => { QS.q = q.n; QS.avail = false; QS.tr = -1; QS.n = 30; go('quests'); } },
     h('div', { class: 'hd' }, D.traders[q.t] && D.traders[q.t].img ? h('img', { class: 'av', src: D.traders[q.t].img, alt: '', loading: 'lazy' }) : null, h('div', { class: 't' }, h('b', { text: q.n }), h('small', { text: (D.traders[q.t] || {}).n + ' \u00b7 ' + (q.l > 1 ? 'level ' + q.l : 'any level') })), h('span', { class: 'arrow', text: '\u25b8' })))); }
@@ -301,6 +302,27 @@ async function pingInit() {
   } catch (e) { console.warn('ping', e.message); }
 }
 
+/* ---------------- sync progress between devices (link, nothing stored on a server) ---------------- */
+const enc = () => 'v1.' + myLvl + '.' + [...done].map(i => i.slice(0, 6)).join('');
+function importSync(str) {
+  const m = /^v1\.(\d+)\.([0-9a-f]*)$/.exec((str || '').trim()); if (!m || m[2].length % 6) return false;
+  const pre = new Set(m[2].match(/.{6}/g) || []); let n = 0;
+  for (const q of D.quests) if (pre.has(q.id.slice(0, 6)) && !done.has(q.id)) { done.add(q.id); n++; }
+  saveDone(); setLvl(Math.max(myLvl, +m[1])); return n;
+}
+function syncCard() {
+  const link = () => location.origin + location.pathname + '#sync=' + enc();
+  const msg = h('p', { class: 'sum', text: 'Moves your level and ticked quests to another device. Open the link there, or paste a code. Nothing is stored online.' });
+  const inp = h('input', { type: 'text', placeholder: 'Paste a sync link or code here', autocomplete: 'off', onchange: e => { const v = e.target.value.replace(/^.*#sync=/, ''); const n = importSync(v); msg.textContent = n === false ? 'That code did not work.' : 'Added ' + n + ' done quests.'; e.target.value = ''; if (n !== false) render(); } });
+  const copy = (t, label) => h('button', { class: 'go', text: label, onclick: async e => { try { await navigator.clipboard.writeText(t()); e.target.textContent = 'Copied \u2713'; } catch { prompt('Copy this:', t()); } } });
+  return h('div', { class: 'card pingcard', style: '--c:#5aa9d6' }, h('div', { class: 'pad' }, h('b', { text: '\ud83d\udd04 Sync PC and phone' }), msg, copy(link, 'Copy sync link'), copy(enc, 'Copy code'), inp));
+}
+function syncFromHash() {
+  const m = /#sync=(v1\.[0-9.a-f]+)/.exec(location.hash); if (!m) return;
+  const n = importSync(m[1]); history.replaceState(null, '', location.pathname + location.search);
+  if (n !== false) { render(); const b = h('div', { class: 'warn', text: 'Synced: ' + n + ' quests added, level ' + myLvl + '.' }); view.prepend(b); setTimeout(() => b.remove(), 6000); }
+}
+
 /* ---------------- install as an app ---------------- */
 let deferredInstall = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; if (D && tab === 'home') render(); });
@@ -329,6 +351,6 @@ function go(t) { tab = t; LS.set('tab', t); render(); window.scrollTo(0, 0); }
 document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => go(b.dataset.t)));
 fetch('guide-data.json?v=' + Date.now().toString(36).slice(0, -3)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
   D = d; MAPNAME = Object.fromEntries(d.maps.map(m => [m.k, m.n])); QID = Object.fromEntries(d.quests.map(q => [q.id, q]));
-  render(); pingInit();
+  render(); syncFromHash(); pingInit();
 }).catch(e => { view.textContent = ''; view.append(h('p', { class: 'empty', text: 'Could not load the guide data (' + e.message + '). Check your connection and reload.' })); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
