@@ -114,3 +114,6 @@ body{--inset:color-mix(in srgb,var(--bg) 80%,#000);--inset2:color-mix(in srgb,va
 .pbtn.on{background:linear-gradient(180deg,var(--accL),var(--accD));color:var(--onAcc);border-color:var(--accD);font-weight:700}
 #planBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:35;border:0;border-radius:999px;padding:11px 18px;background:linear-gradient(180deg,var(--accL),var(--accD));color:var(--onAcc);font-weight:750;box-shadow:0 6px 22px #000a;cursor:pointer}
 .ph{margin:12px 0 6px;font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--accent)}
+#kitBar{position:sticky;top:50px;z-index:18;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:linear-gradient(90deg,var(--accD),var(--bg2));border-bottom:1px solid var(--accent2);font-size:13px}
+#kitBar b{color:var(--accent2)}
+#pingBar+#kitBar{top:92px}

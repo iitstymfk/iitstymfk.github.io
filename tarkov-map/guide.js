@@ -40,8 +40,8 @@ function themeCard() {
 }
 const done = new Set(LS.get('done', []));
 const act = new Set(LS.get('act', []));
-const saveAct = () => LS.set('act', [...act]);
-const saveDone = () => { let ch = false; done.forEach(i => { if (act.delete(i)) ch = true; }); if (ch) saveAct(); LS.set('done', [...done]); };
+const saveAct = () => { LS.set('act', [...act]); kitPush(); };
+const saveDone = () => { let ch = false; done.forEach(i => { if (act.delete(i)) ch = true; }); if (ch) saveAct(); LS.set('done', [...done]); kitPush(); };
 let myLvl = LS.get('lvl', 1);
 const lvlBox = $('#myLvl'); lvlBox.value = myLvl;
 function setLvl(v) { myLvl = Math.max(1, Math.min(79, Math.round(+v) || 1)); lvlBox.value = myLvl; LS.set('lvl', myLvl); if (D && ['home', 'quests'].includes(tab)) render(); }
@@ -52,7 +52,7 @@ const cv = n => getComputedStyle(document.documentElement).getPropertyValue(n).t
 const sec = t => h('h2', { class: 'sec', text: t });
 
 /* ---------------- quests ---------------- */
-const plan = new Set(LS.get('plan', [])); const savePlan = () => LS.set('plan', [...plan]);
+const plan = new Set(LS.get('plan', [])); const savePlan = () => { LS.set('plan', [...plan]); kitPush(); };
 let PMAP = '';
 
 function chainOf(id, seen = new Set()) { if (seen.has(id) || !QID[id]) return seen; seen.add(id); QID[id].pre.forEach(p => chainOf(p, seen)); return seen; }
@@ -161,6 +161,14 @@ function renderHome() {
     h('p', null, h('a', { class: 'go', href: 'tarkov-ping.zip', download: 'tarkov-ping.zip', text: '\u2b07 Download the PC ping program (needs Python)' })),
     h('input', { type: 'text', placeholder: roomOk(room) ? 'Connected \u2713 (paste a new link to change)' : 'Paste your ping link here', autocomplete: 'off', onchange: e => { const m = /(tmap-[a-z0-9]{12})/i.exec(e.target.value); if (m) { LS.set('room', m[1].toLowerCase()); location.reload(); } else e.target.value = ''; } })));
   view.append(pc);
+  // 2026-12-19: Kitsune (Discord bot) link
+  const kc = h('div', { class: 'card pingcard', style: '--c:var(--accent2)' }, h('div', { class: 'pad' }, h('b', null, h('span', { class: 'live' + (kitLive ? ' on' : '') }), '\ud83e\udd8a Kitsune (Discord bot)'),
+    h('p', { class: 'sum', text: 'Link once, then ask Kitsune "what quests do I have on Customs?", "what do I bring?" or "take me to ..." and the spot shows here. Works while this page is open.' }),
+    roomOk(room) ? h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px' }, h('code', { text: '-guide ' + room, style: 'user-select:all;padding:4px 8px;border-radius:6px;background:var(--inset)' }),
+      h('button', { class: 'go', text: 'Copy', onclick: async e => { try { await navigator.clipboard.writeText('-guide ' + room); e.target.textContent = 'Copied \u2713'; } catch { prompt('Copy this into Discord:', '-guide ' + room); } } }))
+    : h('button', { class: 'go', text: 'Make my link code', onclick: () => { const a = new Uint8Array(12); crypto.getRandomValues(a); LS.set('room', 'tmap-' + [...a].map(b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('')); location.reload(); } }),
+    roomOk(room) ? h('p', { class: 'sum', text: 'Type that in Discord once (any channel Kitsune is in). Same code as the position ping.' }) : null));
+  view.append(kc);
   view.append(syncCard());
   const inst = installCard(); if (inst) view.append(inst);
   if (next.length) { view.append(sec('Up next for you')); for (const q of next) view.append(h('div', { class: 'card', style: '--c:' + tcol(q.t), onclick: () => { QS.q = q.n; QS.avail = false; QS.tr = -1; QS.n = 30; go('quests'); } },
@@ -397,17 +405,56 @@ async function pingInit() {
   try {
     if (!window.supabase) await new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = 'vendor/supabase/supabase.js'; sc.onload = ok; sc.onerror = () => bad(new Error('load')); document.head.append(sc); });
     const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-    pingCh = sb.channel(room, { config: { broadcast: { self: false } } });
+    pingCh = sb.channel(room, { config: { broadcast: { self: false }, presence: { key: 'guide-' + Math.random().toString(36).slice(2, 8) } } });
+    pingCh.on('broadcast', { event: 'kitsune' }, msg => {      // 2026-12-19: "hey Kitsune, take me to ..." shows here too
+      const p = msg && msg.payload; if (!p || typeof p !== 'object') return;
+      if (p.clear === true) { KIT = null; kitBar(); return; }
+      const x = +p.x, z = +p.z, mk = typeof p.map === 'string' ? p.map.slice(0, 40) : '';
+      if (!Number.isFinite(x) || !Number.isFinite(z) || !MAPNAME[mk]) return;
+      KIT = { map: mk, x, z, t: Date.now(), label: String(p.label || '').slice(0, 80), sub: String(p.sub || '').slice(0, 120) };
+      kitBar(); if (tab === 'home') render();
+    });
     pingCh.on('broadcast', { event: 'callout' }, msg => {
       const p = msg && msg.payload; if (!p || typeof p !== 'object' || p.clear === true) return;
       const x = +p.x, z = +p.z, mk = typeof p.map === 'string' ? p.map.slice(0, 40) : '';
       if (!Number.isFinite(x) || !Number.isFinite(z) || !MAPNAME[mk]) return;
       ME = { map: mk, x, z, y: +p.y || 0, t: Date.now(), who: typeof p.who === 'string' ? p.who.slice(0, 40) : '' };
-      pingBar(); if (tab === 'maps' || tab === 'home') render();
+      pingBar(); kitPush(); if (tab === 'maps' || tab === 'home') render();
     });
-    pingCh.subscribe();
+    pingCh.subscribe(st => { if (st === 'SUBSCRIBED') { kitLive = true; kitPush(true); } });
     setInterval(pingBar, 15000);
   } catch (e) { console.warn('ping', e.message); }
+}
+
+/* ---------------- Kitsune (Discord bot) link, 2026-12-19 ----------------
+   While this page is open it shares (Realtime presence on your own ping room, nothing stored on a server) your active quests and
+   raid-plan bag list, so Kitsune can answer "what quests do I have here?" / "what do I bring?". Kitsune's "take me to" spots show in a bar. */
+let KIT = null, kitLive = false, kitT = 0;
+function kitBar() {
+  let b = $('#kitBar');
+  if (!KIT) { if (b) b.remove(); return; }
+  if (!b) { b = h('div', { id: 'kitBar' }); ($('#pingBar') || $('#top')).after(b); }
+  b.textContent = '';
+  b.append(h('span', null, '\ud83e\udd8a Kitsune: ', h('b', { text: KIT.label || 'spot' }), ' \u00b7 ' + (MAPNAME[KIT.map] || KIT.map) + (KIT.sub ? ' \u00b7 ' + KIT.sub : '')),
+    h('a', { class: 'go', href: mapUrl(KIT.map, KIT.x, KIT.z), text: 'Show on map' }),
+    h('button', { class: 'go', text: '\u2715', title: 'Hide', onclick: () => { KIT = null; kitBar(); } }));
+}
+function kitState() {
+  const nm = q => q.n, mapsOf = q => [...new Set(q.ob.filter(o => !o.o).flatMap(o => o.m || []))];
+  const actQ = [...act].map(i => QID[i]).filter(q => q && !done.has(q.id)).slice(0, 40)
+    .map(q => ({ n: nm(q), t: (D.traders[q.t] || {}).n || '', m: mapsOf(q), o: q.ob.filter(o => !o.o).slice(0, 3).map(o => String(o.d || o.t).slice(0, 90)) }));
+  const IT = Object.fromEntries(D.items.map(i => [i.id, i])), bring = {}, find = {}, keys = new Set();
+  const planQ = [...plan].map(i => QID[i]).filter(q => q && !done.has(q.id));
+  const add = (box, o) => { const e = box[o.ii] || (box[o.ii] = { n: (IT[o.ii] || {}).n || (o.i || ['?'])[0], c: 0, m: new Set() }); e.c += o.c || 1; (o.m || []).forEach(m => e.m.add(m)); };
+  planQ.forEach(q => { q.keys.forEach(k => keys.add(k)); const handed = new Set(q.ob.filter(o => o.ii && o.t !== 'findItem').map(o => o.ii));
+    q.ob.forEach(o => { if (!o.ii || o.o || (o.t === 'findItem' && handed.has(o.ii))) return; if (o.fir || o.t === 'findItem') add(find, o); else add(bring, o); }); });
+  const out = box => Object.values(box).slice(0, 40).map(e => ({ n: e.n, c: e.c, m: [...e.m] }));
+  return { kit: 1, name: 'guide', lvl: myLvl, map: ME ? ME.map : (PMAP && PMAP !== '*' ? PMAP : ''), act: actQ,
+    plan: planQ.slice(0, 40).map(q => ({ n: nm(q), m: mapsOf(q) })), bring: out(bring), find: out(find), keys: [...keys].slice(0, 20), at: Date.now() };
+}
+function kitPush(now) {
+  if (!pingCh || !kitLive || !D) return;
+  clearTimeout(kitT); kitT = setTimeout(() => { try { pingCh.track(kitState()); } catch (e) { console.warn('kitsune', e.message); } }, now ? 0 : 800);
 }
 
 /* ---------------- sync progress between devices (link, nothing stored on a server) ---------------- */
