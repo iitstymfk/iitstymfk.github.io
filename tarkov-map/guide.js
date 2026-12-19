@@ -229,11 +229,46 @@ function renderAmmo() {
 }
 
 /* ---------------- more: traders + hideout ---------------- */
-let MORE = LS.get('more', 'traders');
+let MORE = LS.get('more', 'needs');
+const hdone = new Set(LS.get('hdone', []));
+let NS = { src: 'all', fir: false, done: false, q: '' };
 function renderMore() {
   view.append(themeCard());
-  view.append(h('div', { class: 'seg' }, ['traders', 'hideout'].map(k => h('button', { class: k === MORE ? 'on' : '', text: k === 'traders' ? 'Traders' : 'Hideout', onclick: () => { MORE = k; LS.set('more', k); render(); } }))));
-  if (MORE === 'traders') renderTraders(); else renderHideout();
+  view.append(h('div', { class: 'seg' }, ['needs', 'traders', 'hideout'].map(k => h('button', { class: k === MORE ? 'on' : '', text: { needs: 'Items I need', traders: 'Traders', hideout: 'Hideout' }[k], onclick: () => { MORE = k; LS.set('more', k); render(); } }))));
+  if (MORE === 'needs') renderNeeds(); else if (MORE === 'traders') renderTraders(); else renderHideout();
+}
+
+const CURRENCY = new Set(['5449016a4bdc2d6f028b456f', '5696686a4bdc2da3298b456a', '569668774bdc2da2298b4568']);
+function renderNeeds() {
+  const IT = Object.fromEntries(D.items.map(i => [i.id, i])), need = {};
+  const add = (id, name, c, fir, src, kind) => { const e = need[id] || (need[id] = { id, n: name, tot: 0, fir: 0, q: 0, hd: 0, srcs: [] }); e.tot += c; if (fir) e.fir += c; e[kind] += c; e.srcs.push([src, c, fir, kind]); };
+  for (const q of D.quests) {
+    if (!NS.done && done.has(q.id)) continue;
+    const handed = new Set(q.ob.filter(o => o.ii && o.t !== 'findItem').map(o => o.ii));
+    for (const o of q.ob) { if (!o.ii || o.o || CURRENCY.has(o.ii)) continue; if (o.t === 'findItem' && handed.has(o.ii)) continue; add(o.ii, (IT[o.ii] || {}).n || (o.i || ['?'])[0], o.c || 1, o.fir, q.n + ' (lvl ' + q.l + ')', 'q'); }
+  }
+  for (const st of D.hideout) for (const l of st.lv) { if (hdone.has(st.n + ':' + l.l)) continue; for (const [n, c, fir, id] of l.it) if (id && !CURRENCY.has(id)) add(id, n, c, fir, st.n + ' lvl ' + l.l, 'hd'); }
+  let list = Object.values(need).filter(e => (NS.src === 'all' || e[NS.src] > 0) && (!NS.fir || e.fir > 0) && (!NS.q || e.n.toLowerCase().includes(NS.q.toLowerCase())));
+  list.sort((a, b) => b.tot - a.tot || a.n.localeCompare(b.n));
+  const box = h('div');
+  const search = h('input', { type: 'search', placeholder: 'Search the list\u2026', value: NS.q, autocomplete: 'off', oninput: e => { NS.q = e.target.value; draw(); } });
+  const chips = h('div', { class: 'chips' }, chip('Everything', NS.src === 'all', () => { NS.src = 'all'; render(); }), chip('Quests only', NS.src === 'q', () => { NS.src = 'q'; render(); }), chip('Hideout only', NS.src === 'hd', () => { NS.src = 'hd'; render(); }),
+    chip('Found in raid only', NS.fir, () => { NS.fir = !NS.fir; render(); }), chip('Include finished quests', NS.done, () => { NS.done = !NS.done; render(); }));
+  view.append(h('div', { class: 'bar' }, search, chips), box);
+  function draw() {
+    box.textContent = '';
+    const l = list.filter(e => !NS.q || e.n.toLowerCase().includes(NS.q.toLowerCase()));
+    box.append(h('div', { class: 'sum', text: `${l.length} different items. Counts are for ALL quests you have not finished (any level) and hideout levels not marked built. Tap an item to see what needs it.` }));
+    for (const e of l.slice(0, 120)) {
+      const card = h('div', { class: 'card flat' }, h('div', { class: 'hd', onclick: () => card.classList.toggle('open') }, h('img', { class: 'ico', src: icon(e.id), alt: '', loading: 'lazy' }),
+        h('div', { class: 't' }, h('b', { text: e.n }), h('small', { text: [e.q ? e.q + ' for quests' : '', e.hd ? e.hd + ' for hideout' : '', e.fir ? e.fir + ' must be found in raid' : ''].filter(Boolean).join(' \u00b7 ') })), h('span', { class: 'pill' }, h('b', { text: '\u00d7' + e.tot }))),
+        h('div', { class: 'bd' }, e.srcs.map(([src, c, fir, kind]) => h('div', { class: 'row' }, h('span', { text: src }), h('span', { text: '\u00d7' + c + (fir ? ' FIR' : '') })))));
+      box.append(card);
+    }
+    if (l.length > 120) box.append(h('p', { class: 'foot', text: 'Showing the top 120. Use search to find the rest.' }));
+  }
+  draw();
+  view.append(h('p', { class: 'foot', text: 'Only counts items named exactly in a quest. "Any weapon", "any of these items" and similar are not totalled. Tick quests done on the Quests tab and mark hideout levels built to shrink this list.' }));
 }
 function renderTraders() {
   const rowsOf = t => t.lv.map(([l, pl, rep, com]) => h('div', { class: 'row' }, h('span', { text: 'Loyalty ' + l }), h('span', { text: [pl ? 'level ' + pl : '', rep ? 'rep ' + rep : '', com ? rub(com) + ' spent' : ''].filter(Boolean).join(' \u00b7 ') || 'start' })));
@@ -251,7 +286,7 @@ function renderHideout() {
   for (const st of D.hideout) {
     const card = h('div', { class: 'card', style: '--c:var(--info)' }, h('div', { class: 'hd', onclick: () => card.classList.toggle('open') },
       h('div', { class: 't' }, h('b', { text: st.n }), h('small', { text: st.lv.length + ' level' + (st.lv.length === 1 ? '' : 's') })), h('span', { class: 'arrow', text: '\u25b8' })),
-      h('div', { class: 'bd' }, st.lv.map(l => [h('h4', { text: 'Level ' + l.l + (l.tm ? ' \u00b7 ' + hr(l.tm) + ' build' : '') }),
+      h('div', { class: 'bd' }, st.lv.map(l => [h('h4', { text: 'Level ' + l.l + (l.tm ? ' \u00b7 ' + hr(l.tm) + ' build' : '') }), (() => { const k = st.n + ':' + l.l; return h('button', { class: 'go', text: hdone.has(k) ? '\u2713 Built (tap to undo)' : 'Mark as built', onclick: () => { hdone.has(k) ? hdone.delete(k) : hdone.add(k); LS.set('hdone', [...hdone]); render(); } }); })(),
         l.st.length || l.tr.length ? h('div', null, l.st.map(([n, lv]) => h('span', { class: 'tag', text: n + ' lvl ' + lv })), l.tr.map(([n, v]) => h('span', { class: 'tag', text: n + ' loyalty ' + v }))) : null,
         h('div', { class: 'rwd', style: 'margin-top:6px' }, l.it.map(([n, c, fir, id]) => h('span', null, id ? h('img', { src: icon(id), alt: '', loading: 'lazy' }) : null, (c > 1 ? c.toLocaleString() + ' \u00d7 ' : '') + n + (fir ? ' (FIR)' : ''))))])));
     view.append(card);

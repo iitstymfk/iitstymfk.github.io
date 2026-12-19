@@ -122,6 +122,7 @@ def main():
             its = o.get('items') or ([o['item']] if o.get('item') else [])
             if its and len(its) <= 4: ob['i'] = [iname(i) for i in its if i in items]
             if o.get('foundInRaid'): ob['fir'] = 1
+            if len(its) == 1 and its[0] in items and o.get('type') in ('giveItem', 'plantItem', 'findItem'): ob['ii'] = its[0]
             obj.append(ob)
         fr = t.get('finishRewards') or {}
         rw = {'xp': t.get('experience') or 0,
