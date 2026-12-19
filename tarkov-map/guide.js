@@ -122,6 +122,7 @@ function renderHome() {
   const room = LS.get('room', '');
   const pc = h('div', { class: 'card pingcard', style: '--c:#d2584a' }, h('div', { class: 'pad' }, h('b', null, h('span', { class: 'live' + (ME ? ' on' : '') }), '\ud83d\udccd Position ping'),
     h('p', { class: 'sum', text: ME ? `Last ping: ${MAPNAME[ME.map] || ME.map}, ${Math.max(0, Math.round((Date.now() - ME.t) / 1000))}s ago.` : roomOk(room) ? 'Connected. Press the screenshot key in game and your spot shows up.' : 'On your PC run "Tarkov - Start position ping", then paste the link it shows here. Press the in-game screenshot key and your spot shows on the map.' }),
+    h('p', null, h('a', { class: 'go', href: 'tarkov-ping.zip', download: 'tarkov-ping.zip', text: '\u2b07 Download the PC ping program (needs Python)' })),
     h('input', { type: 'text', placeholder: roomOk(room) ? 'Connected \u2713 (paste a new link to change)' : 'Paste your ping link here', autocomplete: 'off', onchange: e => { const m = /(tmap-[a-z0-9]{12})/i.exec(e.target.value); if (m) { LS.set('room', m[1].toLowerCase()); location.reload(); } else e.target.value = ''; } })));
   view.append(pc);
   view.append(syncCard());
