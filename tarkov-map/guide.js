@@ -50,10 +50,13 @@ const cv = n => getComputedStyle(document.documentElement).getPropertyValue(n).t
 const sec = t => h('h2', { class: 'sec', text: t });
 
 /* ---------------- quests ---------------- */
+const plan = new Set(LS.get('plan', [])); const savePlan = () => LS.set('plan', [...plan]);
+let PMAP = '';
+
 function chainOf(id, seen = new Set()) { if (seen.has(id) || !QID[id]) return seen; seen.add(id); QID[id].pre.forEach(p => chainOf(p, seen)); return seen; }
 function markMany(ids, on) { ids.forEach(i => on ? done.add(i) : done.delete(i)); saveDone(); render(); }
 
-const QS = { q: '', tr: -1, avail: false, kappa: false, hideDone: false, n: 30 };
+const QS = { q: '', map: '', tr: -1, avail: false, kappa: false, hideDone: false, n: 30 };
 const questAvailable = q => !done.has(q.id) && q.l <= myLvl && q.pre.every(p => done.has(p));
 function qStatus(q) {
   if (done.has(q.id)) return ['Done', 'ok'];
@@ -84,6 +87,7 @@ function questCard(q) {
       h('div', { class: 't' }, h('b', { text: q.n }), h('small', { text: (tr ? tr.n : '?') + ' \u00b7 ' + (q.l > 1 ? 'level ' + q.l : 'any level') + (q.fac ? ' \u00b7 ' + q.fac : '') }),
         h('div', null, h('span', { class: 'tag ' + stc, text: st }), q.k ? h('span', { class: 'tag k', text: 'Kappa' }) : null, q.lk ? h('span', { class: 'tag lk', text: 'Lightkeeper' }) : null,
           qmaps.slice(0, 3).map(m => h('span', { class: 'tag map', text: MAPNAME[m] || m })))),
+      h('button', { class: 'pbtn' + (plan.has(q.id) ? ' on' : ''), text: plan.has(q.id) ? '\u2713 Raid' : '+ Raid', onclick: e => { e.stopPropagation(); plan.has(q.id) ? plan.delete(q.id) : plan.add(q.id); savePlan(); e.target.className = 'pbtn' + (plan.has(q.id) ? ' on' : ''); e.target.textContent = plan.has(q.id) ? '\u2713 Raid' : '+ Raid'; planBar(); } }),
       h('span', { class: 'arrow', text: '\u25b8' })),
     h('div', { class: 'bd' },
       h('h4', { text: 'Objectives' }), h('ul', null, obj),
@@ -97,7 +101,7 @@ function questCard(q) {
 const chip = (label, on, fn) => h('button', { class: 'chip' + (on ? ' on' : ''), text: label, onclick: fn });
 function filteredQuests() {
   const f = QS.q.trim().toLowerCase();
-  return D.quests.filter(q => (QS.tr < 0 || q.t === QS.tr) && (!f || q.n.toLowerCase().includes(f) || q.ob.some(o => (o.d || '').toLowerCase().includes(f))) &&
+  return D.quests.filter(q => (QS.tr < 0 || q.t === QS.tr) && (!QS.map || q.ob.some(o => (o.m || []).includes(QS.map))) && (!f || q.n.toLowerCase().includes(f) || q.ob.some(o => (o.d || '').toLowerCase().includes(f))) &&
     (!QS.kappa || q.k) && (!QS.hideDone || !done.has(q.id)) && (!QS.avail || questAvailable(q))).sort((a, b) => a.l - b.l || a.n.localeCompare(b.n));
 }
 function renderQuests() {
@@ -108,6 +112,13 @@ function renderQuests() {
       D.traders.map((t, i) => D.quests.some(q => q.t === i) ? chip(t.n, QS.tr === i, () => { QS.tr = i; QS.n = 30; render(); }) : null)),
     h('div', { class: 'chips' }, chip('Available to me', QS.avail, () => { QS.avail = !QS.avail; QS.n = 30; render(); }), chip('Kappa', QS.kappa, () => { QS.kappa = !QS.kappa; QS.n = 30; render(); }),
       chip('Hide done', QS.hideDone, () => { QS.hideDone = !QS.hideDone; QS.n = 30; render(); })));
+  const msel = h('select', { onchange: e => { QS.map = e.target.value; QS.n = 30; render(); } }, h('option', { value: '', text: 'All maps' }), D.maps.filter(m => m.ex.length).map(m => h('option', { value: m.k, text: m.n, selected: m.k === QS.map })));
+  bar.insertBefore(msel, bar.children[1]);
+  if (QS.map) {
+    const avail = D.quests.filter(q => questAvailable(q) && q.ob.some(o => !o.o && (o.m || []).includes(QS.map))), unf = D.quests.filter(q => !done.has(q.id) && q.ob.some(o => !o.o && (o.m || []).includes(QS.map)));
+    bar.append(h('div', { class: 'warn' }, 'Raid on ' + (MAPNAME[QS.map] || QS.map) + ': ', h('button', { class: 'go', text: `Add the ${avail.length} I can do now`, onclick: () => { avail.forEach(q => plan.add(q.id)); savePlan(); PMAP = QS.map; go('plan'); } }),
+      h('button', { class: 'go', text: `Add all ${unf.length} unfinished`, onclick: () => { unf.forEach(q => plan.add(q.id)); savePlan(); PMAP = QS.map; go('plan'); } })));
+  }
   if (QS.tr >= 0) {
     const t = D.traders[QS.tr], lv = h('input', { type: 'number', inputmode: 'numeric', min: 1, max: 79, value: myLvl, style: 'width:64px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center' });
     bar.append(h('div', { class: 'warn' }, 'Catch up ' + t.n + ': mark every quest up to level ', lv, ' as done (with what they need) ',
@@ -159,12 +170,13 @@ function renderHome() {
 }
 
 /* ---------------- maps ---------------- */
-function plot(m) {
+function plot(m, extra = []) {
   const a = (m.rot || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
   const P = (x, z) => [x * c - z * s, -(x * s + z * c)];
   const add = (arr, cls) => arr.filter(p => p[0] != null && p[1] != null).map(p => ({ q: P(p[0], p[1]), cls }));
   const pmc = add(m.sp.pmc, 'pmc'), scav = add(m.sp.scav, 'scav'), ex = add(m.ex.map(e => [e.x, e.z]), 'ex'), me = ME && ME.map === m.k ? add([[ME.x, ME.z]], 'me') : [];
-  const all = [...pmc, ...scav, ...ex, ...me];
+  const exq = extra.map(e => ({ q: P(e.x, e.z), n: e.n }));
+  const all = [...pmc, ...scav, ...ex, ...me, ...exq];
   if (!all.length) return null;
   const xs = all.map(p => p.q[0]), ys = all.map(p => p.q[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), pad = Math.max(x1 - x0, y1 - y0) * 0.07 + 10;
@@ -177,6 +189,7 @@ function plot(m) {
     dot(p, m.ex[i].f === 'scav' ? '#e0764a' : m.ex[i].f === 'pmc' ? '#7fd35a' : '#c9e07a', 6.5, true);
     const t = document.createElementNS(NS, 'text'); t.setAttribute('x', p.q[0]); t.setAttribute('y', p.q[1] + 2.5 * k); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', 7.5 * k); t.setAttribute('font-weight', '800'); t.setAttribute('fill', '#10150c'); t.textContent = i + 1; svg.append(t);
   });
+  exq.forEach(p => { dot(p, cv('--accent'), 8.5, true); const t = document.createElementNS(NS, 'text'); t.setAttribute('x', p.q[0]); t.setAttribute('y', p.q[1] + 3 * k); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', 8.5 * k); t.setAttribute('font-weight', '800'); t.setAttribute('fill', '#12081f'); t.textContent = p.n; svg.append(t); });
   me.forEach(p => { dot(p, '#ff3b3b', 9, true); const r = document.createElementNS(NS, 'circle'); r.setAttribute('cx', p.q[0]); r.setAttribute('cy', p.q[1]); r.setAttribute('r', 16 * k); r.setAttribute('fill', 'none'); r.setAttribute('stroke', '#ff3b3b'); r.setAttribute('stroke-width', 2 * k); svg.append(r); });
   return svg;
 }
@@ -426,15 +439,62 @@ function installCard() {
     deferredInstall ? h('button', { class: 'btn', text: 'Install Tarkov Guide', onclick: async () => { deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; render(); } }) : null));
 }
 
+/* ---------------- raid plan ---------------- */
+function planBar() {
+  let b = $('#planBar');
+  if (!plan.size || tab === 'plan') { if (b) b.remove(); return; }
+  if (!b) { b = h('button', { id: 'planBar', onclick: () => go('plan') }); document.body.append(b); }
+  b.textContent = '\ud83c\udfaf Raid plan: ' + plan.size + ' quest' + (plan.size === 1 ? '' : 's') + ' \u00b7 open';
+}
+function renderPlan() {
+  const qs = [...plan].map(i => QID[i]).filter(Boolean);
+  if (!qs.length) { view.append(h('p', { class: 'empty', text: 'Your raid plan is empty. On the Quests tab press "+ Raid" on a quest, or pick a map and add all your quests for it.' }), h('button', { class: 'btn', text: 'Go to quests', onclick: () => go('quests') })); return; }
+  const mapsIn = {}; qs.forEach(q => q.ob.forEach(o => (o.m || []).forEach(m => { mapsIn[m] = (mapsIn[m] || 0) + 1; })));
+  if (PMAP !== '*' && !(PMAP in mapsIn)) PMAP = Object.keys(mapsIn).sort((a, b) => mapsIn[b] - mapsIn[a])[0] || '*';
+  const rel = q => q.ob.filter(o => !done.has(q.id) && (PMAP === '*' || !(o.m || []).length || o.m.includes(PMAP)));
+  const here = qs.filter(q => rel(q).length);
+  view.append(h('div', { class: 'chips' }, Object.keys(mapsIn).sort((a, b) => mapsIn[b] - mapsIn[a]).map(m => chip((MAPNAME[m] || m) + ' (' + mapsIn[m] + ')', PMAP === m, () => { PMAP = m; render(); })), chip('Everything', PMAP === '*', () => { PMAP = '*'; render(); })));
+  view.append(h('div', { class: 'sum', text: `${qs.length} quests in your plan \u00b7 ${here.length} have something to do on ${PMAP === '*' ? 'any map' : MAPNAME[PMAP] || PMAP}` }));
+  // bring (from your stash) vs find in raid
+  const bring = {}, find = {}, keys = new Set(), IT = Object.fromEntries(D.items.map(i => [i.id, i]));
+  const addTo = (box, o) => { const e = box[o.ii] || (box[o.ii] = { n: (IT[o.ii] || {}).n || (o.i || ['?'])[0], c: 0, id: o.ii }); e.c += o.c || 1; };
+  here.forEach(q => { q.keys.forEach(k => keys.add(k)); const handed = new Set(q.ob.filter(o => o.ii && o.t !== 'findItem').map(o => o.ii)); rel(q).forEach(o => { if (!o.ii || o.o || (o.t === 'findItem' && handed.has(o.ii))) return; if (o.fir || o.t === 'findItem') addTo(find, o); else addTo(bring, o); }); });
+  const list = box => Object.values(box).map(e => h('div', { class: 'row' }, h('span', null, h('img', { src: icon(e.id), alt: '', loading: 'lazy', style: 'width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-right:6px' }), e.n), h('span', { text: '\u00d7' + e.c })));
+  if (Object.keys(bring).length || Object.keys(find).length || keys.size) view.append(h('div', { class: 'card flat' }, h('div', { class: 'pad' },
+    Object.keys(bring).length ? [h('b', { text: '\ud83c\udf92 Put in your bag / stash before the raid' }), h('p', { class: 'sum', text: 'Not found-in-raid: bring these from your stash to hand in or plant.' }), list(bring)] : null,
+    Object.keys(find).length ? [h('h4', { class: 'ph', text: 'Find (or pick up) in the raid' }), list(find)] : null,
+    keys.size ? [h('h4', { class: 'ph', text: 'Keys that help' }), h('div', null, [...keys].map(k => h('span', { class: 'tag', text: '\ud83d\udddd ' + k })))] : null)));
+  // map of only the selected quests' spots
+  if (PMAP !== '*' && D.maps.find(m => m.k === PMAP)) {
+    const pts = [], leg = [];
+    here.forEach(q => rel(q).forEach(o => (o.p || []).filter(x => x[0] === PMAP).forEach(([m, x, z]) => { pts.push({ x, z, n: pts.length + 1 }); leg.push([pts.length, q.n, o.d || o.t, x, z]); })));
+    const svg = plot(D.maps.find(m => m.k === PMAP), pts);
+    if (svg && pts.length) view.append(h('div', { class: 'card flat' }, h('div', { class: 'pad' }, h('b', { text: '\ud83d\uddfa\ufe0f Only your selected quests on ' + (MAPNAME[PMAP] || PMAP) }), h('p', { class: 'sum', text: 'Numbered spots are the objectives of the quests in your plan (overview, north up). Blue and gold dots are spawns, green are extracts.' }), svg,
+      leg.map(([n, qn, d, x, z]) => h('div', { class: 'row' }, h('span', { text: n + '. ' + qn + ': ' + d }), h('a', { class: 'go', href: mapUrl(PMAP, x, z), text: 'Exact spot' }))))));
+  }
+  for (const q of here) {
+    const c = h('div', { class: 'card', style: '--c:' + tcol(q.t) }, h('div', { class: 'hd', onclick: () => c.classList.toggle('open') },
+      h('div', { class: 't' }, h('b', { text: q.n }), h('small', { text: (D.traders[q.t] || {}).n + ' \u00b7 ' + rel(q).length + ' objective' + (rel(q).length === 1 ? '' : 's') + ' here' })),
+      h('button', { class: 'pbtn', text: 'Remove', onclick: e => { e.stopPropagation(); plan.delete(q.id); savePlan(); render(); } })),
+      h('div', { class: 'bd', style: 'display:block' }, h('ul', null, rel(q).map(o => { const [cls, lab] = TYPE[o.t] || ['', o.t]; return h('li', { class: o.o ? 'opt' : '' }, h('span', { class: 'ty ' + cls, text: lab }), (o.o ? '(optional) ' : '') + (o.d || o.t) + (o.fir ? ' (found in raid)' : ''), (o.p || []).filter(x => PMAP === '*' || x[0] === PMAP).length ? h('div', null, o.p.filter(x => PMAP === '*' || x[0] === PMAP).map(([m, x, z]) => h('a', { class: 'go', href: mapUrl(m, x, z), text: 'Show on ' + (MAPNAME[m] || m) }))) : null); })),
+        h('button', { class: 'go', text: '\u2713 Finished this quest', onclick: () => { done.add(q.id); saveDone(); plan.delete(q.id); savePlan(); render(); } })));
+    view.append(c);
+  }
+  const rest = qs.filter(q => !here.includes(q));
+  if (rest.length) view.append(h('p', { class: 'foot', text: rest.length + ' more in your plan have nothing on this map: ' + rest.map(q => q.n).join(', ') }));
+  view.append(h('p', null, h('button', { class: 'go', text: 'Clear the whole plan', onclick: () => { if (confirm('Remove all quests from the raid plan?')) { plan.clear(); savePlan(); render(); } } }), PMAP !== '*' ? h('a', { class: 'go', href: mapUrl(PMAP), text: 'Open ' + (MAPNAME[PMAP] || PMAP) + ' map' }) : null));
+}
+
 /* ---------------- shell ---------------- */
 let tab = LS.get('tab', 'home');
-const TABS = { home: renderHome, quests: renderQuests, maps: renderMaps, ammo: renderAmmo, items: renderItems, more: renderMore };
+const TABS = { plan: renderPlan, home: renderHome, quests: renderQuests, maps: renderMaps, ammo: renderAmmo, items: renderItems, more: renderMore };
 if (!TABS[tab]) tab = 'home';
 function render() {
   const y = window.scrollY;
   view.textContent = '';
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
   TABS[tab]();
+  planBar();
   if (tab !== 'items') view.append(h('p', { class: 'foot' }, 'Data: tarkov.dev \u00b7 built ' + D.built + ' \u00b7 ', h('a', { href: 'index.html', text: 'Map Atlas' })));
   window.scrollTo(0, y);
 }
