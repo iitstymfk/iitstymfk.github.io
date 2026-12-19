@@ -105,6 +105,7 @@ function filteredQuests() {
     (!QS.kappa || q.k) && (!QS.hideDone || !done.has(q.id)) && (!QS.avail || questAvailable(q))).sort((a, b) => a.l - b.l || a.n.localeCompare(b.n));
 }
 function renderQuests() {
+  view.append(h('div', { class: 'seg' }, h('button', { text: 'Objectives now', onclick: () => go('now') }), h('button', { class: 'on', text: 'All quests' })));
   const nDone = D.quests.filter(q => done.has(q.id)).length;
   const search = h('input', { type: 'search', placeholder: 'Search quests, bosses, items, maps\u2026', value: QS.q, autocomplete: 'off', oninput: e => { QS.q = e.target.value; QS.n = 30; renderList(); } });
   const bar = h('div', { class: 'bar' }, search,
@@ -149,7 +150,7 @@ function renderHome() {
   const nDone = D.quests.filter(q => done.has(q.id)).length, tot = D.quests.length, next = D.quests.filter(questAvailable).sort((a, b) => a.l - b.l || a.n.localeCompare(b.n)).slice(0, 5);
   view.append(h('div', { class: 'hero' }, h('div', { class: 'ring' }, ring(nDone / tot), h('b', { text: Math.round(100 * nDone / tot) + '%' })),
     h('div', null, h('h1', { text: 'Raid ready?' }), h('p', { text: `${nDone} of ${tot} quests done \u00b7 level ${myLvl}` }), h('p', { text: next.length ? next.length + '+ quests available to you right now' : 'Tick off quests as you finish them' }),
-      h('button', { class: 'go', text: 'See available quests', onclick: () => { QS.avail = true; QS.n = 30; go('quests'); } }))));
+      h('button', { class: 'btn', style: 'margin-top:8px', text: 'Quest objectives now', onclick: () => go('now') }))));
   // position ping
   const room = LS.get('room', '');
   const pc = h('div', { class: 'card pingcard', style: '--c:var(--bad)' }, h('div', { class: 'pad' }, h('b', null, h('span', { class: 'live' + (ME ? ' on' : '') }), '\ud83d\udccd Position ping'),
@@ -439,6 +440,21 @@ function installCard() {
     deferredInstall ? h('button', { class: 'btn', text: 'Install Tarkov Guide', onclick: async () => { deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; render(); } }) : null));
 }
 
+/* ---------------- quest objectives now ---------------- */
+let NM = '', NN = 25;
+function renderNow() {
+  const avail = D.quests.filter(questAvailable).sort((a, b) => a.l - b.l || a.n.localeCompare(b.n));
+  const cnt = {}; avail.forEach(q => [...new Set(q.ob.filter(o => !o.o).flatMap(o => o.m || []))].forEach(m => { cnt[m] = (cnt[m] || 0) + 1; }));
+  const list = NM ? avail.filter(q => q.ob.some(o => !o.o && (o.m || []).includes(NM))) : avail;
+  view.append(h('div', { class: 'seg' }, h('button', { class: 'on', text: 'Objectives now' }), h('button', { text: 'All quests', onclick: () => go('quests') })));
+  view.append(h('div', { class: 'sum', text: `Level ${myLvl}. ${avail.length} quests you can do right now (not finished, level reached, earlier quests ticked). Trader loyalty levels are not checked. Change your level at the top, tick quests on finish.` }));
+  view.append(h('div', { class: 'chips' }, chip('All maps (' + avail.length + ')', !NM, () => { NM = ''; NN = 25; render(); }), Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).map(m => chip((MAPNAME[m] || m) + ' (' + cnt[m] + ')', NM === m, () => { NM = m; NN = 25; render(); }))));
+  if (NM) view.append(h('p', null, h('button', { class: 'go', text: `Add all ${list.length} to my raid plan`, onclick: () => { list.forEach(q => plan.add(q.id)); savePlan(); PMAP = NM; go('plan'); } })));
+  if (!list.length) view.append(h('p', { class: 'empty', text: 'Nothing available here. Check your level, or tick the quests you have finished.' }));
+  for (const q of list.slice(0, NN)) { const c = questCard(q); c.classList.add('open'); view.append(c); }
+  if (list.length > NN) view.append(h('button', { class: 'more', text: `Show more (${list.length - NN} left)`, onclick: () => { NN += 25; render(); } }));
+}
+
 /* ---------------- raid plan ---------------- */
 function planBar() {
   let b = $('#planBar');
@@ -487,12 +503,12 @@ function renderPlan() {
 
 /* ---------------- shell ---------------- */
 let tab = LS.get('tab', 'home');
-const TABS = { plan: renderPlan, home: renderHome, quests: renderQuests, maps: renderMaps, ammo: renderAmmo, items: renderItems, more: renderMore };
+const TABS = { now: renderNow, plan: renderPlan, home: renderHome, quests: renderQuests, maps: renderMaps, ammo: renderAmmo, items: renderItems, more: renderMore };
 if (!TABS[tab]) tab = 'home';
 function render() {
   const y = window.scrollY;
   view.textContent = '';
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab || (b.dataset.t === 'quests' && (tab === 'now' || tab === 'plan'))));
   TABS[tab]();
   planBar();
   if (tab !== 'items') view.append(h('p', { class: 'foot' }, 'Data: tarkov.dev \u00b7 built ' + D.built + ' \u00b7 ', h('a', { href: 'index.html', text: 'Map Atlas' })));
