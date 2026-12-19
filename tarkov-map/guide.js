@@ -29,6 +29,9 @@ const TYPE = { visit: ['go', 'Go to'], shoot: ['kill', 'Kill'], findItem: ['find
 const sec = t => h('h2', { class: 'sec', text: t });
 
 /* ---------------- quests ---------------- */
+function chainOf(id, seen = new Set()) { if (seen.has(id) || !QID[id]) return seen; seen.add(id); QID[id].pre.forEach(p => chainOf(p, seen)); return seen; }
+function markMany(ids, on) { ids.forEach(i => on ? done.add(i) : done.delete(i)); saveDone(); render(); }
+
 const QS = { q: '', tr: -1, avail: false, kappa: false, hideDone: false, n: 30 };
 const questAvailable = q => !done.has(q.id) && q.l <= myLvl && q.pre.every(p => done.has(p));
 function qStatus(q) {
@@ -66,6 +69,7 @@ function questCard(q) {
       pre.length ? [h('h4', { text: 'Do these first' }), h('div', null, pre)] : null,
       q.keys.length ? [h('h4', { text: 'Keys that help' }), h('div', null, q.keys.map(k => h('span', { class: 'tag', text: '\ud83d\udddd ' + k })))] : null,
       chips.length ? [h('h4', { text: 'Rewards' }), h('div', { class: 'rwd' }, chips)] : null,
+      (() => { const ch = [...chainOf(q.id)], left = ch.filter(i => !done.has(i)).length; return left > 1 ? h('p', null, h('button', { class: 'go', text: 'Catch up: mark this + ' + (left - 1) + ' required before it as done', onclick: () => { if (confirm('Mark ' + left + ' quests as done (this one and everything needed before it)?')) markMany(ch, true); } })) : null; })(),
       q.wiki ? h('p', null, h('a', { class: 'go', href: q.wiki, target: '_blank', rel: 'noopener', text: 'Wiki page' })) : null));
   return card;
 }
@@ -83,6 +87,12 @@ function renderQuests() {
       D.traders.map((t, i) => D.quests.some(q => q.t === i) ? chip(t.n, QS.tr === i, () => { QS.tr = i; QS.n = 30; render(); }) : null)),
     h('div', { class: 'chips' }, chip('Available to me', QS.avail, () => { QS.avail = !QS.avail; QS.n = 30; render(); }), chip('Kappa', QS.kappa, () => { QS.kappa = !QS.kappa; QS.n = 30; render(); }),
       chip('Hide done', QS.hideDone, () => { QS.hideDone = !QS.hideDone; QS.n = 30; render(); })));
+  if (QS.tr >= 0) {
+    const t = D.traders[QS.tr], lv = h('input', { type: 'number', inputmode: 'numeric', min: 1, max: 79, value: myLvl, style: 'width:64px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center' });
+    bar.append(h('div', { class: 'warn' }, 'Catch up ' + t.n + ': mark every quest up to level ', lv, ' as done (with what they need) ',
+      h('button', { class: 'go', text: 'Mark done', onclick: () => { const L = +lv.value || 1, ids = new Set(); D.quests.filter(q => q.t === QS.tr && q.l <= L).forEach(q => chainOf(q.id, ids)); if (confirm('Mark ' + ids.size + ' quests as done?')) markMany([...ids], true); } }),
+      h('button', { class: 'go', text: 'Clear all ' + t.n, onclick: () => { const ids = D.quests.filter(q => q.t === QS.tr).map(q => q.id); if (confirm('Untick all ' + ids.length + ' ' + t.n + ' quests?')) markMany(ids, false); } })));
+  }
   const box = h('div');
   function renderList() {
     box.textContent = '';
