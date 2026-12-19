@@ -114,6 +114,7 @@ function renderHome() {
     h('p', { class: 'sum', text: ME ? `Last ping: ${MAPNAME[ME.map] || ME.map}, ${Math.max(0, Math.round((Date.now() - ME.t) / 1000))}s ago.` : roomOk(room) ? 'Connected. Press the screenshot key in game and your spot shows up.' : 'On your PC run "Tarkov - Start position ping", then paste the link it shows here. Press the in-game screenshot key and your spot shows on the map.' }),
     h('input', { type: 'text', placeholder: roomOk(room) ? 'Connected \u2713 (paste a new link to change)' : 'Paste your ping link here', autocomplete: 'off', onchange: e => { const m = /(tmap-[a-z0-9]{12})/i.exec(e.target.value); if (m) { LS.set('room', m[1].toLowerCase()); location.reload(); } else e.target.value = ''; } })));
   view.append(pc);
+  const inst = installCard(); if (inst) view.append(inst);
   if (next.length) { view.append(sec('Up next for you')); for (const q of next) view.append(h('div', { class: 'card', style: '--c:' + tcol(q.t), onclick: () => { QS.q = q.n; QS.avail = false; QS.tr = -1; QS.n = 30; go('quests'); } },
     h('div', { class: 'hd' }, D.traders[q.t] && D.traders[q.t].img ? h('img', { class: 'av', src: D.traders[q.t].img, alt: '', loading: 'lazy' }) : null, h('div', { class: 't' }, h('b', { text: q.n }), h('small', { text: (D.traders[q.t] || {}).n + ' \u00b7 ' + (q.l > 1 ? 'level ' + q.l : 'any level') })), h('span', { class: 'arrow', text: '\u25b8' })))); }
   view.append(sec('Market snapshot'), marketSnapshot());
@@ -298,6 +299,18 @@ async function pingInit() {
     pingCh.subscribe();
     setInterval(pingBar, 15000);
   } catch (e) { console.warn('ping', e.message); }
+}
+
+/* ---------------- install as an app ---------------- */
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; if (D && tab === 'home') render(); });
+window.addEventListener('appinstalled', () => { deferredInstall = null; if (D) render(); });
+function installCard() {
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return null;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  return h('div', { class: 'card', style: '--c:#d2a94a' }, h('div', { class: 'pad' }, h('b', { text: '\ud83d\udcf2 Install as an app' }),
+    h('p', { class: 'sum', text: ios ? 'Tap the Share button, then "Add to Home Screen". You get an icon that opens full screen and works offline.' : deferredInstall ? 'Get a home screen icon that opens full screen and works offline.' : 'In your browser menu choose "Install app" or "Add to Home screen" for a full screen icon that works offline.' }),
+    deferredInstall ? h('button', { class: 'btn', text: 'Install Tarkov Guide', onclick: async () => { deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; render(); } }) : null));
 }
 
 /* ---------------- shell ---------------- */
