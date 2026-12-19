@@ -150,6 +150,9 @@ function renderHome() {
   const inst = installCard(); if (inst) view.append(inst);
   if (next.length) { view.append(sec('Up next for you')); for (const q of next) view.append(h('div', { class: 'card', style: '--c:' + tcol(q.t), onclick: () => { QS.q = q.n; QS.avail = false; QS.tr = -1; QS.n = 30; go('quests'); } },
     h('div', { class: 'hd' }, D.traders[q.t] && D.traders[q.t].img ? h('img', { class: 'av', src: D.traders[q.t].img, alt: '', loading: 'lazy' }) : null, h('div', { class: 't' }, h('b', { text: q.n }), h('small', { text: (D.traders[q.t] || {}).n + ' \u00b7 ' + (q.l > 1 ? 'level ' + q.l : 'any level') })), h('span', { class: 'arrow', text: '\u25b8' })))); }
+  { const ch = CHAPTERS.find(c => c[0] === scur); view.append(h('div', { class: 'card', style: '--c:var(--info)' }, h('div', { class: 'pad' }, h('b', { text: '\ud83d\udcd6 Story' }),
+      h('p', { class: 'sum', text: ch ? 'Current chapter: ' + ch[1] : 'Mark your chapter on the Story page so it shows here.' }),
+      ch ? h('a', { class: 'go', href: SB + ch[0], target: '_blank', rel: 'noopener', text: 'Open walkthrough' }) : null, h('button', { class: 'go', text: 'Story chapters', onclick: () => { MORE = 'story'; LS.set('more', 'story'); go('more'); } })))); }
   view.append(sec('Market snapshot'), marketSnapshot());
   view.append(sec('Browse'), h('div', { class: 'tiles' }, tile('Maps', TILE.maps, () => go('maps')), tile('Ammo', TILE.ammo, () => go('ammo')), tile('Prices', TILE.items, () => go('items')),
     tile('Traders', TILE.traders, () => { MORE = 'traders'; go('more'); }), tile('Hideout', TILE.hideout, () => { MORE = 'hideout'; go('more'); }), tile('Keys', TILE.keys, () => { PM = 'key'; LS.set('pmode', 'key'); go('items'); })));
@@ -228,14 +231,34 @@ function renderAmmo() {
         h('div', { class: 'price', text: rub(a.flea || a.bp) })))));
 }
 
+
+/* ---------------- story chapters (links to TarkovForge's walkthrough pages) ---------------- */
+const SB = 'https://tarkovforge.com/story-guide/';
+const CHAPTERS = [['tour', 'Tour', 'Tutorial: unlocks the traders and maps.'], ['falling-skies', 'Falling Skies', 'The crashed plane in the nature reserve.'], ['the-ticket', 'The Ticket', 'The main storyline that leads to the endings.'],
+  ['batya', 'Batya', 'The BEAR Bogatyr squad and what happened to them.'], ['accidental-witness', 'Accidental Witness', "A debt collector's victim and a conspiracy."], ['blue-fire', 'Blue Fire', 'The EMP blast that knocked out electronics.'],
+  ['boreas', 'Boreas', 'A distress signal from the frozen icebreaker.'], ['the-labyrinth', 'The Labyrinth', 'The underground TerraGroup facility under the Health Resort.'], ['the-unheard', 'The Unheard', 'A mysterious group tied to TerraGroup.'],
+  ['they-are-already-here', 'They Are Already Here', 'The Cultists and the ARRS station network.']];
+const sdone = new Set(LS.get('sdone', [])); let scur = LS.get('scur', '');
+function renderStory() {
+  view.append(h('div', { class: 'warn', text: 'Story missions are not in the quest data, so each chapter links to TarkovForge\'s step by step walkthrough (their pages, not mine). Recommended order: Tour, Falling Skies, The Ticket, then the rest.' }));
+  CHAPTERS.forEach(([k, n, d], i) => {
+    const on = scur === k, dn = sdone.has(k);
+    view.append(h('div', { class: 'card' + (dn ? ' done' : ''), style: '--c:' + (on ? 'var(--accent)' : 'var(--line)') },
+      h('div', { class: 'hd' }, h('div', { class: 'tick', role: 'checkbox', 'aria-label': 'Chapter done', onclick: () => { dn ? sdone.delete(k) : sdone.add(k); LS.set('sdone', [...sdone]); render(); } }, '\u2713'),
+        h('div', { class: 't' }, h('b', { text: (i + 1) + '. ' + n }), h('small', { text: d }), h('div', null, on ? h('span', { class: 'tag k', text: 'I am here' }) : null)),
+      ),
+      h('div', { style: 'padding:0 12px 12px' }, h('a', { class: 'go', href: SB + k, target: '_blank', rel: 'noopener', text: 'Open walkthrough' }), h('button', { class: 'go', text: on ? 'Clear marker' : 'I am on this chapter', onclick: () => { scur = on ? '' : k; LS.set('scur', scur); render(); } }))));
+  });
+  view.append(h('div', { class: 'card flat' }, h('div', { class: 'pad' }, h('b', { text: 'Endings' }), h('p', { class: 'sum', text: 'Four endings: Fallen, Debtor, Survivor and Savior. Your choices in the chapters decide which you can get.' }), h('a', { class: 'go', href: SB + 'endings', target: '_blank', rel: 'noopener', text: 'Open endings guide' }))));
+}
 /* ---------------- more: traders + hideout ---------------- */
 let MORE = LS.get('more', 'needs');
 const hdone = new Set(LS.get('hdone', []));
 let NS = { src: 'all', fir: false, done: false, q: '' };
 function renderMore() {
   view.append(themeCard());
-  view.append(h('div', { class: 'seg' }, ['needs', 'traders', 'hideout'].map(k => h('button', { class: k === MORE ? 'on' : '', text: { needs: 'Items I need', traders: 'Traders', hideout: 'Hideout' }[k], onclick: () => { MORE = k; LS.set('more', k); render(); } }))));
-  if (MORE === 'needs') renderNeeds(); else if (MORE === 'traders') renderTraders(); else renderHideout();
+  view.append(h('div', { class: 'seg' }, ['story', 'needs', 'traders', 'hideout'].map(k => h('button', { class: k === MORE ? 'on' : '', text: { story: 'Story', needs: 'Items', traders: 'Traders', hideout: 'Hideout' }[k], onclick: () => { MORE = k; LS.set('more', k); render(); } }))));
+  if (MORE === 'story') renderStory(); else if (MORE === 'needs') renderNeeds(); else if (MORE === 'traders') renderTraders(); else renderHideout();
 }
 
 const CURRENCY = new Set(['5449016a4bdc2d6f028b456f', '5696686a4bdc2da3298b456a', '569668774bdc2da2298b4568']);
