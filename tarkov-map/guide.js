@@ -39,7 +39,9 @@ function themeCard() {
       h('b', { text: name }), h('span', { class: 'sw' }, [c.bg, c.panel2, c.accent, c.accent2, c.info].map(x => h('i', { style: 'background:' + x }))))))));
 }
 const done = new Set(LS.get('done', []));
-const saveDone = () => LS.set('done', [...done]);
+const act = new Set(LS.get('act', []));
+const saveAct = () => LS.set('act', [...act]);
+const saveDone = () => { let ch = false; done.forEach(i => { if (act.delete(i)) ch = true; }); if (ch) saveAct(); LS.set('done', [...done]); };
 let myLvl = LS.get('lvl', 1);
 const lvlBox = $('#myLvl'); lvlBox.value = myLvl;
 function setLvl(v) { myLvl = Math.max(1, Math.min(79, Math.round(+v) || 1)); lvlBox.value = myLvl; LS.set('lvl', myLvl); if (D && ['home', 'quests'].includes(tab)) render(); }
@@ -87,7 +89,8 @@ function questCard(q) {
       h('div', { class: 't' }, h('b', { text: q.n }), h('small', { text: (tr ? tr.n : '?') + ' \u00b7 ' + (q.l > 1 ? 'level ' + q.l : 'any level') + (q.fac ? ' \u00b7 ' + q.fac : '') }),
         h('div', null, h('span', { class: 'tag ' + stc, text: st }), q.k ? h('span', { class: 'tag k', text: 'Kappa' }) : null, q.lk ? h('span', { class: 'tag lk', text: 'Lightkeeper' }) : null,
           qmaps.slice(0, 3).map(m => h('span', { class: 'tag map', text: MAPNAME[m] || m })))),
-      h('button', { class: 'pbtn' + (plan.has(q.id) ? ' on' : ''), text: plan.has(q.id) ? '\u2713 Raid' : '+ Raid', onclick: e => { e.stopPropagation(); plan.has(q.id) ? plan.delete(q.id) : plan.add(q.id); savePlan(); e.target.className = 'pbtn' + (plan.has(q.id) ? ' on' : ''); e.target.textContent = plan.has(q.id) ? '\u2713 Raid' : '+ Raid'; planBar(); } }),
+      (tab === 'now' && NMODE === 'add') ? h('button', { class: 'pbtn' + (act.has(q.id) ? ' on' : ''), text: act.has(q.id) ? '\u2713 Doing' : 'I have this', onclick: e => { e.stopPropagation(); act.has(q.id) ? act.delete(q.id) : act.add(q.id); saveAct(); e.target.className = 'pbtn' + (act.has(q.id) ? ' on' : ''); e.target.textContent = act.has(q.id) ? '\u2713 Doing' : 'I have this'; } })
+      : h('button', { class: 'pbtn' + (plan.has(q.id) ? ' on' : ''), text: plan.has(q.id) ? '\u2713 Raid' : '+ Raid', onclick: e => { e.stopPropagation(); plan.has(q.id) ? plan.delete(q.id) : plan.add(q.id); savePlan(); e.target.className = 'pbtn' + (plan.has(q.id) ? ' on' : ''); e.target.textContent = plan.has(q.id) ? '\u2713 Raid' : '+ Raid'; planBar(); } }),
       h('span', { class: 'arrow', text: '\u25b8' })),
     h('div', { class: 'bd' },
       h('h4', { text: 'Objectives' }), h('ul', null, obj),
@@ -440,19 +443,31 @@ function installCard() {
     deferredInstall ? h('button', { class: 'btn', text: 'Install Tarkov Guide', onclick: async () => { deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; render(); } }) : null));
 }
 
-/* ---------------- quest objectives now ---------------- */
-let NM = '', NN = 25;
+/* ---------------- quest objectives now (only the quests you marked as active) ---------------- */
+let NM = '', NN = 25, NMODE = LS.get('nmode', 'active'), NT = -1;
 function renderNow() {
-  const avail = D.quests.filter(questAvailable).sort((a, b) => a.l - b.l || a.n.localeCompare(b.n));
-  const cnt = {}; avail.forEach(q => [...new Set(q.ob.filter(o => !o.o).flatMap(o => o.m || []))].forEach(m => { cnt[m] = (cnt[m] || 0) + 1; }));
-  const list = NM ? avail.filter(q => q.ob.some(o => !o.o && (o.m || []).includes(NM))) : avail;
-  view.append(h('div', { class: 'seg' }, h('button', { class: 'on', text: 'Objectives now' }), h('button', { text: 'All quests', onclick: () => go('quests') })));
-  view.append(h('div', { class: 'sum', text: `Level ${myLvl}. ${avail.length} quests you can do right now (not finished, level reached, earlier quests ticked). Trader loyalty levels are not checked. Change your level at the top, tick quests on finish.` }));
-  view.append(h('div', { class: 'chips' }, chip('All maps (' + avail.length + ')', !NM, () => { NM = ''; NN = 25; render(); }), Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).map(m => chip((MAPNAME[m] || m) + ' (' + cnt[m] + ')', NM === m, () => { NM = m; NN = 25; render(); }))));
-  if (NM) view.append(h('p', null, h('button', { class: 'go', text: `Add all ${list.length} to my raid plan`, onclick: () => { list.forEach(q => plan.add(q.id)); savePlan(); PMAP = NM; go('plan'); } })));
-  if (!list.length) view.append(h('p', { class: 'empty', text: 'Nothing available here. Check your level, or tick the quests you have finished.' }));
-  for (const q of list.slice(0, NN)) { const c = questCard(q); c.classList.add('open'); view.append(c); }
-  if (list.length > NN) view.append(h('button', { class: 'more', text: `Show more (${list.length - NN} left)`, onclick: () => { NN += 25; render(); } }));
+  const mine = D.quests.filter(q => act.has(q.id) && !done.has(q.id));
+  if (NMODE === 'active' && !mine.length && !LS.get('nseen', 0)) NMODE = 'add';
+  view.append(h('div', { class: 'seg' }, h('button', { class: NMODE === 'active' ? 'on' : '', text: 'My active quests (' + mine.length + ')', onclick: () => { NMODE = 'active'; LS.set('nmode', 'active'); render(); } }),
+    h('button', { class: NMODE === 'add' ? 'on' : '', text: 'Pick my quests', onclick: () => { NMODE = 'add'; LS.set('nmode', 'add'); render(); } })));
+  if (NMODE === 'add') {
+    LS.set('nseen', 1);
+    const avail = D.quests.filter(q => questAvailable(q) && (NT < 0 || q.t === NT)).sort((a, b) => a.l - b.l || a.n.localeCompare(b.n));
+    view.append(h('div', { class: 'sum', text: 'Tap "I have this" on the quests you have actually accepted from the traders. Only quests your level and finished quests allow are shown. Pick a trader to shorten the list.' }));
+    view.append(h('div', { class: 'chips' }, chip('All traders', NT < 0, () => { NT = -1; NN = 25; render(); }), D.traders.map((t, i) => D.quests.some(q => q.t === i && questAvailable(q)) ? chip(t.n, NT === i, () => { NT = i; NN = 25; render(); }) : null)));
+    if (!avail.length) view.append(h('p', { class: 'empty', text: 'Nothing here. Check your level or tick finished quests.' }));
+    for (const q of avail.slice(0, NN)) view.append(questCard(q));
+    if (avail.length > NN) view.append(h('button', { class: 'more', text: `Show more (${avail.length - NN} left)`, onclick: () => { NN += 25; render(); } }));
+    return;
+  }
+  const cnt = {}; mine.forEach(q => [...new Set(q.ob.filter(o => !o.o).flatMap(o => o.m || []))].forEach(m => { cnt[m] = (cnt[m] || 0) + 1; }));
+  if (NM && !cnt[NM]) NM = '';
+  const list = NM ? mine.filter(q => q.ob.some(o => !o.o && (o.m || []).includes(NM))) : mine;
+  if (!mine.length) { view.append(h('p', { class: 'empty', text: 'No active quests yet. Open "Pick my quests" and tap "I have this" on the ones you have.' })); return; }
+  view.append(h('div', { class: 'sum', text: `${mine.length} quests you are doing. Pick a map to see just those, then plan the run.` }));
+  view.append(h('div', { class: 'chips' }, chip('All (' + mine.length + ')', !NM, () => { NM = ''; render(); }), Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).map(m => chip((MAPNAME[m] || m) + ' (' + cnt[m] + ')', NM === m, () => { NM = m; render(); }))));
+  if (NM) view.append(h('p', null, h('button', { class: 'btn', text: `Plan a run on ${MAPNAME[NM] || NM} (${list.length} quests)`, onclick: () => { plan.clear(); list.forEach(q => plan.add(q.id)); savePlan(); PMAP = NM; go('plan'); } })));
+  for (const q of list) { const c = questCard(q); c.classList.add('open'); view.append(c); }
 }
 
 /* ---------------- raid plan ---------------- */
