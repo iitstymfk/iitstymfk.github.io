@@ -13,12 +13,12 @@ const on = () => document.body.dataset.theme === 'gta6';
 const A = {
   liora:  { h: 'liora.vc', n: 'Liora 💜', av: M + 'av_liora.webp', e: '💜', v: 1, bio: 'night drives · silver eyes · don\'t ask where the money came from 🌙', fol: '1.2M', fing: 214 },
   sienna: { h: 'sienna.wildside', n: 'Sienna 🔥', av: M + 'av_sienna.webp', e: '🔥', v: 1, bio: 'gator wrangler (amateur) 🐊 · dirt bikes · Liora\'s bad influence', fol: '986K', fing: 431 },
-  tyler:  { h: 'iitstymfk', n: 'Tyler', av: M + 'av_tyler.webp', e: '🧢', v: 1, bio: 'Leonida · with my girl 💜', fol: '88.4K', fing: 302 },
+  tyler:  { h: 'iitstymfk', n: 'Tyler', av: M + 'av_tyler.webp', e: '🧢', v: 1, bio: 'anime 🍥 · 420 🌿 · dogs 🐕 · sports cars 🏎️ · cash 💸 | wanted in 3 counties (clerical error) | Bonnie and Clyde, minus the ending 🚗💨 Liora drives', fol: '88.4K', fing: 302 },
   fman:   { h: 'floridaman305', n: 'Florida Man', av: M + 'av_fman.webp', e: '🐊', bio: 'allegedly', fol: '3.1M', fing: 9 },
   pd:     { h: 'leonida.sheriff', n: 'Leonida County Sheriff', av: M + 'av_pd.webp', e: '🚓', v: 1, bio: 'Official account. Do not DM tips here. Seriously.', fol: '412K', fing: 0 },
   flam:   { h: 'flamingo.watch', n: 'Flamingo Watch', av: M + 'av_flam.webp', e: '🦩', bio: 'tracking every flamingo in Vice City', fol: '77K', fing: 12 },
   mike:   { h: 'musclebeach.mike', n: 'Mike', av: M + 'av_mike.webp', e: '💪', bio: 'leg day is a myth', fol: '240K', fing: 1800 },
-  news:   { h: 'vice.news24', n: 'Vice News 24', e: '📺', v: 1, bio: 'Breaking news from all over Leonida', fol: '2.4M', fing: 3 },
+  news:   { h: 'vice.news24', n: 'Vice News 24', av: M + 'av_news.webp', e: '📺', v: 1, bio: 'Breaking news from all over Leonida', fol: '2.4M', fing: 3 },
   yacht:  { h: 'yachtlife.vc', n: 'Yacht Life VC', av: M + 'av_yacht.webp', e: '🛥️', bio: 'every night is a party', fol: '154K', fing: 88 },
   // 2026-12-18 Tyler: more random locals, each with their own account
   gran:   { h: 'burnout.betty', n: 'Betty, 81', av: M + 'av_gran.webp', e: '👵', bio: 'retired. not slowing down. grandkids: 9. speeding tickets: 40', fol: '1.9M', fing: 12 },
@@ -34,6 +34,33 @@ const A = {
   cars:   { h: 'leonida.carmeets', n: 'Leonida Car Meets', av: M + 'av_cars.webp', e: '🏁', v: 1, bio: 'every Friday · parking lots · smoke · send your clips', fol: '1.4M', fing: 60 },
   drama:  { h: 'vicebeach.drama', n: 'Vice Beach Drama', av: M + 'av_drama.webp', e: '🍿', bio: 'we film so you don\'t have to go outside', fol: '880K', fing: 2 },
   wed:    { h: 'beach.weddings.vc', n: 'Vice Beach Weddings', av: M + 'av_wed.webp', e: '💍', bio: 'your perfect day, by the ocean 🌊 (we are not liable)', fol: '18K', fing: 90 },
+  // 2026-12-18 batch 3: 26 more NPC accounts
+  carl: { h: 'sweettooth.carl', n: 'Sweet Tooth Carl', av: M + 'av_carl.webp', e: '🍬', bio: 'artisanal "sweets" 🍬 doorstep delivery · cash only · no refunds, no questions · not a cop', fol: '312K', fing: 14 },
+  herb: { h: 'greenthumb.vc', n: 'Green Thumb Gardens', av: M + 'av_herb.webp', e: '🌿', bio: 'totally legal herb garden 🌱 the smell is basil. it is basil. · greenhouse tours by appointment', fol: '188K', fing: 220 },
+  gatos: { h: 'los.gatos.vc', n: 'Los Gatos 🐈‍⬛', av: M + 'av_gatos.webp', e: '🐈‍⬛', bio: 'family business · lowriders · loyalty · we do our own stunts · NOT a gang (legal told us to say that)', fol: '521K', fing: 66 },
+  marco: { h: 'marcos.famous.pizza', n: 'Marco\'s Famous Pizza', av: M + 'av_marco.webp', e: '🍕', bio: 'family recipe since 1974 · we are just a pizzeria · the men in suits are regulars', fol: '402K', fing: 12 },
+  palm: { h: 'palmstreet.crew', n: 'Palm Street Crew', av: M + 'av_palm.webp', e: '🌴', bio: 'neighborhood watch (the other kind) · Palm St since forever · respect the block', fol: '276K', fing: 31 },
+  donut: { h: 'deputy.donut', n: 'Deputy Donut', av: M + 'av_donut.webp', e: '🍩', bio: 'protecting & serving (the last donut) · Leonida County Sheriff\'s Dept (unofficial, kind of)', fol: '911K', fing: 5 },
+  reyes: { h: 'detective.reyes', n: 'Det. Reyes', av: M + 'av_reyes.webp', e: '🕵️', bio: 'cold cases. cold coffee. cold stares. tips: 555-0100 (not here)', fol: '167K', fing: 2 },
+  mully: { h: 'lt.mulligan', n: 'Lt. Mulligan', av: M + 'av_mully.webp', e: '📛', bio: 'Community Relations 🤝 your concerns matter. (donations to the "benevolent fund" accepted in cash)', fol: '33K', fing: 40 },
+  fiona: { h: 'flip.it.fiona', n: 'Fiona Flips', av: M + 'av_fiona.webp', e: '🏚️', bio: 'buy it ugly · flip it pretty · ask about the "character" (mold)', fol: '244K', fing: 190 },
+  sal: { h: 'slippery.sal.law', n: 'Slippery Sal · Attorney', av: M + 'av_sal.webp', e: '⚖️', v: 1, bio: 'Arrested? Call 1-800-NOT-GUILTY · 94% of my clients are innocent (of at least something)', fol: '301K', fing: 8 },
+  benny: { h: 'bailbonds.benny', n: 'Benny\'s Bail Bonds', av: M + 'av_benny.webp', e: '🔓', bio: 'we know you\'ll be back · 24/7 · discount for repeat customers (everyone)', fol: '98K', fing: 20 },
+  nora: { h: 'needle.nora.ink', n: 'Needle Nora', av: M + 'av_nora.webp', e: '🖋️', bio: 'tattoos · piercings · regret-free since 2009 · no names of exes (I will refuse)', fol: '172K', fing: 110 },
+  chuy: { h: 'chuys.auto.vc', n: 'Chuy\'s Auto', av: M + 'av_chuy.webp', e: '🔧', bio: 'your car, but different · no questions · new paint, new plates, new you · cash', fol: '129K', fing: 5 },
+  pawn: { h: 'vice.pawn.gold', n: 'Vice Pawn & Gold', av: M + 'av_pawn.webp', e: '💍', bio: 'we buy gold · we buy electronics · we buy "my cousin\'s" jewelry · no ID required', fol: '57K', fing: 30 },
+  gus: { h: 'gator.bait.gus', n: 'Gus\'s Gator Tours', av: M + 'av_gus.webp', e: '🐊', bio: 'airboat tours · gator wrestling · we only lost 2 tourists this year 🐊 (they were found)', fol: '438K', fing: 15 },
+  jimmy: { h: 'jimmys.jetskis', n: 'Jimmy\'s Jet Ski Rentals', av: M + 'av_jimmy.webp', e: '🌊', bio: 'rent a jet ski · deposit: your car · ride at your own risk · we do not know where the last one went', fol: '88K', fing: 40 },
+  nia: { h: 'neon.nails.nia', n: 'Nia · Neon Nails', av: M + 'av_nia.webp', e: '💅', bio: 'full sets · gossip included (free) · what happens in the chair is posted on the internet', fol: '226K', fing: 300 },
+  mayor: { h: 'mayor.mcbride', n: 'Mayor Ron McBride', av: M + 'av_mayor.webp', e: '🏛️', v: 1, bio: 'Mayor of Vice City · re-elect me · I am begging you · no further comment on the yacht', fol: '392K', fing: 1 },
+  karen: { h: 'hoa.karen.vc', n: 'Beach HOA Karen', av: M + 'av_karen.webp', e: '📋', bio: 'enforcing community standards since 2019 · your flamingo is 2 inches too tall · reports filed: 4,812', fol: '71K', fing: 1200 },
+  chad: { h: 'crypto.chad.vc', n: 'Chad (full time investor)', av: M + 'av_chad.webp', e: '🚀', bio: 'up 4000% last week. down 4000% this week. DM for signals · not financial advice · I live in a van', fol: '118K', fing: 5100 },
+  rob: { h: 'rob.sees.ufos', n: 'Rob Sees UFOs', av: M + 'av_rob.webp', e: '👽', bio: 'they are watching · I have the footage · it is mostly blurry · NOT a cult', fol: '64K', fing: 100 },
+  tony: { h: 'tonys.taxi.vc', n: 'Tony\'s Taxi', av: M + 'av_tony.webp', e: '🚕', bio: 'rides all night · meter is broken · price is vibes · no I do not know where that is', fol: '49K', fing: 80 },
+  frank: { h: 'flash.frank.paps', n: 'Flash Frank 📸', av: M + 'av_frank.webp', e: '📸', bio: 'celebrity sightings · if they are famous I will find them · telephoto lens: 600mm · I live in the bushes', fol: '512K', fing: 3 },
+  fm: { h: 'vicefm.999', n: 'Vice FM 99.9', av: M + 'av_fm.webp', e: '📻', v: 1, bio: 'the best of the 80s, 90s and whatever Randy feels like · call in & get insulted · live 24/7', fol: '1.3M', fing: 2 },
+  pete: { h: 'pastor.pete.vc', n: 'Pastor Pete', av: M + 'av_pete.webp', e: '⛪', bio: 'forgiveness is free. bail is not. · Sunday service 10am · Saturday night: I know what you did', fol: '127K', fing: 40 },
+  gina: { h: 'getaway.gina', n: 'Getaway Gina', av: M + 'av_gina.webp', e: '🏁', bio: 'wheel woman 🏁 clean escapes · no cargo questions · 100% on-time · refunds if we get caught (we don\'t)', fol: '344K', fing: 25 },
 };
 const av = k => { const a = A[k]; return `<div class="av" data-acct="${k}">${a.av ? `<img src="${a.av}" alt="" onerror="this.parentNode.textContent='${a.e}'">` : a.e}</div>`; };
 
@@ -110,6 +137,96 @@ const POSTS = [
   { id: 'b2_drama_post3', a: 'drama', img: 'b2_drama_post3', loc: 'Vice Beach', likes: 560881, cap: 'they were best friends 5 minutes ago', cm: [['liora', 'this is me and sienna'], ['sienna', 'LOL']] },
   { id: 'b2_yacht_post2', a: 'yacht', img: 'b2_yacht_post2', loc: 'Vice City marina', likes: 40112, cap: 'the line for tonight is already insane 🛥️', cm: [['dj', 'see you there']] },
   { id: 'b2_yacht_post3', a: 'yacht', img: 'b2_yacht_post3', loc: 'Biscayne Bay', likes: 58440, cap: 'send it 🌊', cm: [['liora', 'race me']] },
+  // 2026-12-18 batch 3: posts for the new accounts
+  { id: 'b3_carl_post1', a: 'carl', img: 'b3_carl_post1', loc: 'Little Haiti', likes: 128440, cap: 'special delivery 🍬 tell them Carl sent you', cm: [['pd', 'Sir what is in the bag'], ['fman', 'is it sweet tho']] },
+  { id: 'b3_carl_post2', a: 'carl', img: 'b3_carl_post2', loc: 'Ocean Drive', likes: 94310, cap: 'grand opening!! (the back room is for employees only)', cm: [['pd', 'We have a warrant for the back room'], ['mike', 'is it sugar free']] },
+  { id: 'b3_herb_post1', a: 'herb', img: 'b3_herb_post1', loc: 'Everglades road', likes: 76400, cap: 'basil season is booming 🌿🌿🌿 (please do not look at the plants)', cm: [['pd', 'That is not basil'], ['fman', 'smells great']] },
+  { id: 'b3_herb_post2', a: 'herb', img: 'b3_herb_post2', loc: 'Little Cuba farmers market', likes: 41200, cap: 'new batch of "tea" 🍵 buy 2 get 1', cm: [['food', 'we are the only ones allowed to sell drinks here'], ['liora', 'asking for a friend 💜']] },
+  { id: 'b3_gatos_post1', a: 'gatos', img: 'b3_gatos_post1', loc: 'Little Havana', likes: 233000, cap: 'Sunday cruise. family only 🐈‍⬛', cm: [['pd', 'Please stop cruising in a convoy'], ['cars', 'clean rides']] },
+  { id: 'b3_gatos_post2', a: 'gatos', img: 'b3_gatos_post2', loc: 'Downtown Vice City', likes: 310500, cap: 'hydraulics > everything', cm: [['fman', 'teach me'], ['sienna', 'I NEED one']] },
+  { id: 'b3_marco_post1', a: 'marco', img: 'b3_marco_post1', loc: 'Marco\'s', likes: 88420, cap: 'quiet night at the shop 🍕 (nobody asked about the basement)', cm: [['pd', 'Marco we have questions'], ['fman', 'best pizza in the state']] },
+  { id: 'b3_marco_post2', a: 'marco', img: 'b3_marco_post2', loc: 'Marco\'s', likes: 61030, cap: 'pizza night!! free slice for every witness—I mean customer', cm: [['food', 'respect the craft'], ['tyler', 'the garlic knots 🔥']] },
+  { id: 'b3_palm_post1', a: 'palm', img: 'b3_palm_post1', loc: 'Palm Street', likes: 98700, cap: 'block party saturday. bring ice. bring respect', cm: [['pd', 'Do you have a permit'], ['sienna', 'what time']] },
+  { id: 'b3_palm_post2', a: 'palm', img: 'b3_palm_post2', loc: 'Palm Street court', likes: 55120, cap: '2 on 2 for the corner store. loser buys snacks', cm: [['mike', 'I will ref'], ['drama', 'we are filming']] },
+  { id: 'b3_donut_post1', a: 'donut', img: 'b3_donut_post1', loc: 'Leonida County', likes: 140220, cap: 'on patrol 🍩 (the patrol is the donut shop)', cm: [['pd', 'Dave you are on the clock'], ['fman', 'save me one']] },
+  { id: 'b3_donut_post2', a: 'donut', img: 'b3_donut_post2', loc: 'Dixie Donuts', likes: 203000, cap: 'he took the last one. I will find him.', cm: [['iggy', 'it was me'], ['liora', 'no 😭']] },
+  { id: 'b3_reyes_post1', a: 'reyes', img: 'b3_reyes_post1', loc: 'Leonida PD HQ', likes: 45200, cap: 'the board does not lie. the board is also very messy', cm: [['pd', 'Please stop posting the board'], ['news', 'we will not be covering this']] },
+  { id: 'b3_reyes_post2', a: 'reyes', img: 'b3_reyes_post2', loc: 'Vice Beach', likes: 38110, cap: 'sandcastle vandalism. suspects: 4 kids and one iguana', cm: [['iggy', 'alibi: I was swimming'], ['pd', 'It was Unit 4 again']] },
+  { id: 'b3_mully_post1', a: 'mully', img: 'b3_mully_post1', loc: 'Leonida PD', likes: 12800, cap: 'meeting with local business leaders 🤝 (no notes)', cm: [['marco', 'always a pleasure Lieutenant'], ['pd', 'Lt. delete this']] },
+  { id: 'b3_mully_post2', a: 'mully', img: 'b3_mully_post2', loc: 'Biscayne Bay', likes: 20110, cap: 'on patrol 🎣 (it is a very nice patrol boat)', cm: [['yacht', 'nice boat lieutenant'], ['news', 'how does a lieutenant afford this']] },
+  { id: 'b3_fiona_post1', a: 'fiona', img: 'b3_fiona_post1', loc: 'Little Haiti', likes: 52700, cap: 'demo day!! (the load-bearing wall was a suggestion)', cm: [['realtor', 'so you can list it as open concept'], ['mike', 'core strength']] },
+  { id: 'b3_fiona_post2', a: 'fiona', img: 'b3_fiona_post2', loc: 'Star Island', likes: 71900, cap: 'before: swamp. after: "coastal chic" 🏡 SOLD', cm: [['realtor', 'I want my commission'], ['weather', 'that is a flood zone']] },
+  { id: 'b3_sal_post1', a: 'sal', img: 'b3_sal_post1', loc: 'Route 1', likes: 76100, cap: 'new billboard! 🏙️ "Sal gets you OUT"', cm: [['fman', 'call him'], ['pd', 'he gets everyone out. every time.']] },
+  { id: 'b3_sal_post2', a: 'sal', img: 'b3_sal_post2', loc: 'Leonida Courthouse', likes: 58300, cap: 'won 😎 (the evidence "went missing")', cm: [['mully', 'pleasure doing business'], ['liora', 'saving his number 💜']] },
+  { id: 'b3_benny_post1', a: 'benny', img: 'b3_benny_post1', loc: 'Leonida PD', likes: 61200, cap: 'friday night rush 🔓 line starts here', cm: [['sienna', 'I have your card saved'], ['fman', 'see you in an hour']] },
+  { id: 'b3_benny_post2', a: 'benny', img: 'b3_benny_post2', loc: 'County Jail', likes: 33540, cap: 'another happy customer 🥹 (he\'ll be back)', cm: [['pd', 'He will']] },
+  { id: 'b3_nora_post1', a: 'nora', img: 'b3_nora_post1', loc: 'Ocean Drive', likes: 41200, cap: 'flamingo #4 this week 🦩 you people', cm: [['flam', 'I am so honored'], ['mike', 'next leg day tattoo']] },
+  { id: 'b3_nora_post2', a: 'nora', img: 'b3_nora_post2', loc: 'Nora\'s', likes: 28900, cap: 'walk-ins welcome. regrets not accepted 🖤', cm: [['liora', 'booking for friday 💜'], ['sienna', 'matching ones??']] },
+  { id: 'b3_chuy_post1', a: 'chuy', img: 'b3_chuy_post1', loc: 'Industrial district', likes: 66300, cap: 'new paint, new plates, same great car 🎨', cm: [['pd', 'Chuy that is my car'], ['lambo', 'the paint job is nicer']] },
+  { id: 'b3_chuy_post2', a: 'chuy', img: 'b3_chuy_post2', loc: 'Chuy\'s', likes: 45200, cap: 'sale: gray sedans 🚗 all identical, none stolen', cm: [['fman', 'I will take three']] },
+  { id: 'b3_pawn_post1', a: 'pawn', img: 'b3_pawn_post1', loc: 'Little Cuba', likes: 19800, cap: 'new arrivals ✨ (provenance: don\'t ask)', cm: [['pd', 'Are those from the Ocean Dr break-in?'], ['dj', 'need a chain for friday']] },
+  { id: 'b3_pawn_post2', a: 'pawn', img: 'b3_pawn_post2', loc: 'Vice Pawn', likes: 14420, cap: 'best prices in the city. no questions 🤐', cm: [['fman', 'how much for my pet gator']] },
+  { id: 'b3_gus_post1', a: 'gus', img: 'b3_gus_post1', loc: 'Grassrivers', likes: 150200, cap: 'sunrise tour 🌅 everyone smiling (gator also smiling)', cm: [['sienna', 'kevin the gator says hi'], ['gtour', 'best vacation ever!!!']] },
+  { id: 'b3_gus_post2', a: 'gus', img: 'b3_gus_post2', loc: 'Grassrivers', likes: 188800, cap: 'wrestling demo 4pm daily (waiver required)', cm: [['fman', 'I am in'], ['pd', 'There are lawsuits']] },
+  { id: 'b3_jimmy_post1', a: 'jimmy', img: 'b3_jimmy_post1', loc: 'Vice Beach', likes: 22100, cap: 'summer rates!! 🌊 first ride free (waiver on the dock)', cm: [['liora', 'we will be there 💜'], ['pd', 'Sir there is one jet ski missing']] },
+  { id: 'b3_jimmy_post2', a: 'jimmy', img: 'b3_jimmy_post2', loc: 'Biscayne Bay', likes: 30800, cap: 'customer review: "10/10 would crash again"', cm: [['sienna', 'that was me lol']] },
+  { id: 'b3_nia_post1', a: 'nia', img: 'b3_nia_post1', loc: 'Ocean Drive Mall', likes: 54700, cap: 'fully booked 💅 tea is hot today (gossip is free)', cm: [['drama', 'we are listening 👀'], ['liora', 'booked sat 💜']] },
+  { id: 'b3_nia_post2', a: 'nia', img: 'b3_nia_post2', loc: 'Nia\'s', likes: 33800, cap: 'new set: "Vice Sunset" 🌅', cm: [['flam', 'pink 🦩'], ['wed', 'book us for the bridal party']] },
+  { id: 'b3_mayor_post1', a: 'mayor', img: 'b3_mayor_post1', loc: 'Downtown Vice City', likes: 21800, cap: 'proud to open the new library 📚 (it is a gift shop)', cm: [['news', 'we have questions about the budget'], ['gran', 'where are the books']] },
+  { id: 'b3_mayor_post2', a: 'mayor', img: 'b3_mayor_post2', loc: 'Vice Beach', likes: 18900, cap: 'out meeting the people 🤝 (the people are annoyed)', cm: [['karen', 'I have 43 complaints'], ['fman', 'vote Florida Man']] },
+  { id: 'b3_karen_post1', a: 'karen', img: 'b3_karen_post1', loc: 'Sunset Shores HOA', likes: 14800, cap: 'violation: lawn flamingo exceeds height limit by 2 in.', cm: [['flam', 'this is personal'], ['iggy', 'I live in your pool btw']] },
+  { id: 'b3_karen_post2', a: 'karen', img: 'b3_karen_post2', loc: 'Sunset Shores', likes: 12700, cap: 'illegal parking AGAIN', cm: [['lambo', 'finally someone with standards'], ['cars', 'karen no']] },
+  { id: 'b3_chad_post1', a: 'chad', img: 'b3_chad_post1', loc: 'Ocean Drive', likes: 20100, cap: 'new whip 🚀 (rented for 20 minutes)', cm: [['lambo', 'parked illegally though'], ['mike', 'nice']] },
+  { id: 'b3_chad_post2', a: 'chad', img: 'b3_chad_post2', loc: 'Parking lot', likes: 16200, cap: 'we are so back 🚀🚀 (the van is fine)', cm: [['sal', 'I accept crypto as payment'], ['liora', 'good luck chad 💜']] },
+  { id: 'b3_rob_post1', a: 'rob', img: 'b3_rob_post1', loc: 'Everglades', likes: 31400, cap: 'THIS IS NOT A DRONE. clear footage 👽 (it is a drone)', cm: [['weather', 'that is a weather balloon'], ['fman', 'I saw it too']] },
+  { id: 'b3_rob_post2', a: 'rob', img: 'b3_rob_post2', loc: 'Trailer park', likes: 17600, cap: 'watching the skies 🔭 tonight is the night', cm: [['liora', 'pretty stars 💜']] },
+  { id: 'b3_tony_post1', a: 'tony', img: 'b3_tony_post1', loc: 'Downtown Vice City', likes: 20100, cap: 'friday traffic. billing by the hour 🚕', cm: [['cars', 'take the causeway'], ['gtour', 'tony is the BEST']] },
+  { id: 'b3_tony_post2', a: 'tony', img: 'b3_tony_post2', loc: 'Vice City Airport', likes: 15400, cap: 'airport run! price: vibes ✌️', cm: [['gtour', 'what does vibes cost'], ['pd', 'that is not legal']] },
+  { id: 'b3_frank_post1', a: 'frank', img: 'b3_frank_post1', loc: 'Star Island', likes: 61200, cap: 'stakeout day 4 🌿 (I have snacks)', cm: [['liora', 'we see you frank 💜'], ['sienna', 'HI FRANK']] },
+  { id: 'b3_frank_post2', a: 'frank', img: 'b3_frank_post2', loc: 'Vice City rooftops', likes: 288400, cap: 'EXCLUSIVE: two mystery women spotted on a rooftop. who are they?? 👀', cm: [['liora', 'no idea 👀'], ['sienna', 'blurry!! great job frank'], ['news', 'we will pay for this photo']] },
+  { id: 'b3_fm_post1', a: 'fm', img: 'b3_fm_post1', loc: 'Vice FM studio', likes: 47100, cap: 'LIVE: 4 hours of one song because Randy lost the playlist 📻', cm: [['dj', 'Randy has no taste'], ['liora', 'I like it 💜']] },
+  { id: 'b3_fm_post2', a: 'fm', img: 'b3_fm_post2', loc: 'Vice City', likes: 33400, cap: 'tonight: caller who insists he saw a gator in his pool (yes we know Iggy)', cm: [['iggy', 'I live there'], ['fman', 'that was me']] },
+  { id: 'b3_pete_post1', a: 'pete', img: 'b3_pete_post1', loc: 'Vice Beach', likes: 41800, cap: 'Sunday service!! the choir goes hard 🙏🎶', cm: [['dj', 'book the choir for friday'], ['benny', 'see you in the pews']] },
+  { id: 'b3_pete_post2', a: 'pete', img: 'b3_pete_post2', loc: 'Vice Beach church', likes: 27700, cap: 'confessions open. I will not tell the sheriff. probably.', cm: [['pd', 'Pete.'], ['fman', 'dm me']] },
+  { id: 'b3_gina_post1', a: 'gina', img: 'b3_gina_post1', loc: 'Downtown Vice City', likes: 191000, cap: 'on time. as always 🏁', cm: [['liora', 'call her for the next job'], ['pd', 'We are on to you Gina']] },
+  { id: 'b3_gina_post2', a: 'gina', img: 'b3_gina_post2', loc: 'Gina\'s garage', likes: 88700, cap: 'maintenance day. tires: new. alibi: also new', cm: [['cars', 'teach me to drift'], ['chuy', 'new plates ready']] },
+  { id: 'b3_fman_post4', a: 'fman', img: 'b3_fman_post4', loc: 'Little Haiti', likes: 612000, cap: 'no wake zone? what wake', cm: [['pd', 'Sir that is a stolen cart'], ['gus', 'come work for me']] },
+  { id: 'b3_fman_post5', a: 'fman', img: 'b3_fman_post5', loc: 'Motel 6 and a half', likes: 744100, cap: 'it started it', cm: [['flam', 'that is my cousin'], ['karen', 'pool is closed']] },
+  { id: 'b3_pd_post4', a: 'pd', img: 'b3_pd_post4', loc: 'Vice Beach', likes: 51200, cap: 'Suspect: unknown. Sandcastle: guilty.', cm: [['donut', 'I did not do it'], ['fman', 'it was me']] },
+  { id: 'b3_pd_post5', a: 'pd', img: 'b3_pd_post5', loc: 'Vice Beach', likes: 47800, cap: 'Please stop asking for the tow truck video.', cm: [['liora', 'send it 💜'], ['chuy', 'I can fix that (cash)']] },
+  { id: 'b3_flam_post4', a: 'flam', img: 'b3_flam_post4', loc: 'Star Island', likes: 88100, cap: 'pool party. no one invited. 🦩', cm: [['karen', 'this is a violation'], ['realtor', 'that is a feature of the home']] },
+  { id: 'b3_flam_post5', a: 'flam', img: 'b3_flam_post5', loc: 'Downtown Vice City', likes: 61200, cap: 'new spotting: flamingo in a fast car 🏎️', cm: [['lambo', 'that is parked wrong'], ['cars', 'respect']] },
+  { id: 'b3_mike_post4', a: 'mike', img: 'b3_mike_post4', loc: 'Muscle Beach', likes: 120400, cap: 'chest day (every day is chest day) 💪', cm: [['nora', 'tattoo that on your arm'], ['sienna', 'bro is shiny']] },
+  { id: 'b3_mike_post5', a: 'mike', img: 'b3_mike_post5', loc: 'Vice Beach', likes: 77300, cap: 'cardio is just carrying things', cm: [['jimmy', 'rent my jet ski and carry it']] },
+  { id: 'b3_news_post4', a: 'news', img: 'b3_news_post4', loc: 'Downtown Vice City', likes: 301000, cap: 'BREAKING: palm tree on fire. fire is also on fire.', cm: [['weather', 'told you'], ['pd', 'no comment']] },
+  { id: 'b3_news_post5', a: 'news', img: 'b3_news_post5', loc: 'Little Havana', likes: 188400, cap: 'LIVE from the flood (it is a puddle)', cm: [['fiona', 'is that my house'], ['realtor', 'water feature']] },
+  { id: 'b3_yacht_post4', a: 'yacht', img: 'b3_yacht_post4', loc: 'Biscayne Bay', likes: 90100, cap: 'tonight: open bar. tomorrow: open lawsuit 🛥️', cm: [['dj', 'I am on at midnight'], ['mully', 'permits? never heard of them']] },
+  { id: 'b3_yacht_post5', a: 'yacht', img: 'b3_yacht_post5', loc: 'Biscayne Bay', likes: 72400, cap: 'weekends hit different', cm: [['chad', 'I own half of this boat (rented)']] },
+  { id: 'b3_gran_post4', a: 'gran', img: 'b3_gran_post4', loc: 'Little Haiti', likes: 322000, cap: 'new personal best 🔥 grandkids filmed it', cm: [['gina', 'teach me betty'], ['pd', 'Ma\'am']] },
+  { id: 'b3_gran_post5', a: 'gran', img: 'b3_gran_post5', loc: 'Ocean Drive', likes: 289900, cap: 'cruising. no hurry. (I am always in a hurry)', cm: [['cars', 'see you friday'], ['donut', 'please slow down']] },
+  { id: 'b3_gtour_post4', a: 'gtour', img: 'b3_gtour_post4', loc: 'Vice Beach', likes: 4120, cap: 'made a new friend!!! he is so friendly 🐊', cm: [['gus', 'that is Kevin'], ['fman', 'welcome to Leonida']] },
+  { id: 'b3_gtour_post5', a: 'gtour', img: 'b3_gtour_post5', loc: 'Little Cuba', likes: 3300, cap: 'best lunch of my LIFE!!! 10/10', cm: [['food', 'come back tomorrow Gary'], ['tony', 'I will give you a ride']] },
+  { id: 'b3_realtor_post5', a: 'realtor', img: 'b3_realtor_post5', loc: 'Little Havana', likes: 14200, cap: 'congrats on your new home!! 🔑 (as is)', cm: [['gtour', 'can I get a discount'], ['sal', 'I will read the contract']] },
+  { id: 'b3_dj_post4', a: 'dj', img: 'b3_dj_post4', loc: 'Vice City rooftop', likes: 410500, cap: 'sunset set 🎧 you were all amazing', cm: [['liora', 'this slapped'], ['fm', 'send me the tape']] },
+  { id: 'b3_dj_post5', a: 'dj', img: 'b3_dj_post5', loc: 'Vice Beach festival', likes: 530200, cap: 'neon nights 🌴 see you next week', cm: [['sienna', 'my ears are still ringing'], ['pete', 'the choir wants a feature']] },
+  { id: 'b3_fisher_post4', a: 'fisher', img: 'b3_fisher_post4', loc: 'Biscayne Bay', likes: 55400, cap: 'this one is real. I swear. 🎣', cm: [['fman', 'I believe you earl'], ['gus', 'that is a gator earl']] },
+  { id: 'b3_fisher_post5', a: 'fisher', img: 'b3_fisher_post5', loc: 'Port of Vice City', likes: 23100, cap: 'Pelican Pete says hi', cm: [['liora', 'cute 💜']] },
+  { id: 'b3_food_post4', a: 'food', img: 'b3_food_post4', loc: 'Little Cuba', likes: 48800, cap: 'line is out the door (there is no door) 🥪', cm: [['tony', 'best in town'], ['donut', 'free for cops right']] },
+  { id: 'b3_food_post5', a: 'food', img: 'b3_food_post5', loc: 'Little Cuba', likes: 27600, cap: 'tiny cup. huge energy. ☕', cm: [['mike', 'is this keto'], ['liora', 'yes please']] },
+  { id: 'b3_lambo_post4', a: 'lambo', img: 'b3_lambo_post4', loc: 'Ocean Drive', likes: 140300, cap: 'three spots. one car. zero shame. 👑', cm: [['karen', 'ticketed'], ['chad', 'that is mine (rented)']] },
+  { id: 'b3_lambo_post5', a: 'lambo', img: 'b3_lambo_post5', loc: 'Vice Beach', likes: 98100, cap: 'parking: hard. beach picnic: harder.', cm: [['pd', 'We see you'], ['donut', 'I will write the ticket']] },
+  { id: 'b3_weather_post4', a: 'weather', img: 'b3_weather_post4', loc: 'Vice City', likes: 410800, cap: 'storm surge incoming. go home. or don\'t. we are not your mom.', cm: [['rob', 'that is a UFO'], ['gran', 'I will drive through it']] },
+  { id: 'b3_weather_post5', a: 'weather', img: 'b3_weather_post5', loc: 'Little Haiti', likes: 251200, cap: 'forecast: sunny with a 100% chance of regret', cm: [['fiona', 'my basement'], ['liora', 'so pretty 💜']] },
+  { id: 'b3_skate_post4', a: 'skate', img: 'b3_skate_post4', loc: 'Ocean Drive boardwalk', likes: 88100, cap: 'new trick unlocked 🛼✨', cm: [['mike', 'core strength'], ['nia', 'matching nails??']] },
+  { id: 'b3_skate_post5', a: 'skate', img: 'b3_skate_post5', loc: 'Downtown Vice City', likes: 71200, cap: 'friday night laps', cm: [['cars', 'watch out for us'], ['pd', 'Please skate on the sidewalk']] },
+  { id: 'b3_iggy_post4', a: 'iggy', img: 'b3_iggy_post4', loc: 'Star Island', likes: 905000, cap: 'rent is free if you do not notice me', cm: [['realtor', 'that is my listing'], ['karen', 'REPORTED']] },
+  { id: 'b3_iggy_post5', a: 'iggy', img: 'b3_iggy_post5', loc: 'Downtown Vice City', likes: 1100000, cap: 'got a new ride 🚓', cm: [['pd', 'IGGY'], ['donut', 'not again']] },
+  { id: 'b3_cars_post4', a: 'cars', img: 'b3_cars_post4', loc: 'Downtown Vice City', likes: 190400, cap: 'friday lineup 🏁 bring your clips', cm: [['gran', 'betty is here'], ['gina', 'we are ready']] },
+  { id: 'b3_cars_post5', a: 'cars', img: 'b3_cars_post5', loc: 'Industrial district', likes: 244700, cap: 'burnout of the night 🔥', cm: [['pd', 'We are on our way'], ['chuy', 'new tires if you need them']] },
+  { id: 'b3_drama_post4', a: 'drama', img: 'b3_drama_post4', loc: 'Vice Beach', likes: 330100, cap: 'the chair. the CHAIR.', cm: [['frank', 'I got the angle'], ['sal', 'I represent both']] },
+  { id: 'b3_drama_post5', a: 'drama', img: 'b3_drama_post5', loc: 'Vice Beach', likes: 292800, cap: 'umbrella gate day 3 ☂️', cm: [['karen', 'this is a violation'], ['liora', 'we are not involved 💜']] },
+  { id: 'b3_wed_post4', a: 'wed', img: 'b3_wed_post4', loc: 'Vice Beach', likes: 31200, cap: 'ceremony at sunset 💍 (the flamingos are extra)', cm: [['flam', 'we RSVP\'d'], ['nia', 'nails ready']] },
+  { id: 'b3_wed_post5', a: 'wed', img: 'b3_wed_post5', loc: 'Vice Beach', likes: 41800, cap: 'the cake had a mind of its own', cm: [['iggy', 'it was delicious'], ['fman', 'I ate it']] },
 ];
 const MISSING = {};     // media that isn't on the site yet is hidden
 const key = p => p.vid || p.img || p.src;
@@ -125,32 +242,75 @@ const C = {
   unk:    { n: '+1 (305) ███-████', e: '❔' },
   mom:    { n: 'Mom', e: '👩' },
   bank:   { n: 'Leonida Bank Alerts', e: '🏦' },
+  gus:    { n: 'Gator Gus', e: '🐊' },
+  sal:    { n: 'Slick Sal (lawyer)', e: '⚖️' },
+  chuy:   { n: 'Chuy\'s Garage', e: '🔧' },
+  tony:   { n: 'Cuban Tony', e: '🚕' },
+  fiona:  { n: 'Fiona (flips houses)', e: '🏚️' },
+  benny:  { n: 'Benny Bails', e: '🔓' },
+  pawn:   { n: 'Pawn Palace', e: '💍' },
+  jimmy:  { n: 'Jet Ski Jimmy', e: '🌊' },
+  nia:    { n: 'Nia (nails)', e: '💅' },
+  karen:  { n: 'Karen (HOA)', e: '📋' },
+  rob:    { n: 'Rob (aliens)', e: '👽' },
+  pete:   { n: 'Pastor Pete', e: '⛪' },
+  gina:   { n: 'Gina (street racer)', e: '🏁' },
+  mully:  { n: 'Mully Moves', e: '📦' },
 };
 const cav = k => C[k].k ? av(C[k].k) : `<div class="av">${C[k].e}</div>`;
 const LINES = {
-  liora: ['are you awake? 🌙', 'come get me, I\'m at the pier', 'Sienna wants to "borrow" a boat. should I be worried', 'I miss you. also I need a getaway driver', 'look up, the sky is pink tonight 💜', 'saved you a seat on the roof', 'don\'t check the news. it\'s fine. everything is fine', 'did you eat? 🍜'],
-  sienna: ['BRO there\'s a gator in the pool', 'dirt bikes at 9? 🏍️', 'liora said no but liora isn\'t here', 'I need bail money. jk. unless?', 'found a bank with REALLY bad security 👀', 'kevin the gator says hi', 'race you to the keys', 'I accidentally joined a yacht party'],
+  liora: ['I made us a playlist. it is only sad songs and car chases 🎧', 'I did a thing. do not look at the bridge', 'wanna steal something small? like a boat. a SMALL boat', 'are you awake? 🌙', 'come get me, I\'m at the pier', 'Sienna wants to "borrow" a boat. should I be worried', 'I miss you. also I need a getaway driver', 'look up, the sky is pink tonight 💜', 'saved you a seat on the roof', 'don\'t check the news. it\'s fine. everything is fine', 'did you eat? 🍜'],
+  sienna: ['I bought a flamingo. it is in the bathtub. do not tell Liora', 'dare me to jump off the yacht', 'BRO there\'s a gator in the pool', 'dirt bikes at 9? 🏍️', 'liora said no but liora isn\'t here', 'I need bail money. jk. unless?', 'found a bank with REALLY bad security 👀', 'kevin the gator says hi', 'race you to the keys', 'I accidentally joined a yacht party'],
   lucia: ['you still owe me for the last job', 'keep your head down, the heat is up', 'don\'t trust anyone in Port Gellhorn', 'clean car, full tank. that\'s all I ask'],
   jason: ['got a lead on something big', 'meet at the motel, back room', 'the guy with the boat wants cash up front', 'you seen the news? lol'],
   dave: ['new track opened by the dunes 🔥', 'bike\'s fixed. mostly', 'bring helmets this time pls'],
-  unk: ['wrong number?', 'I know what you did on Ocean Drive', 'is this the guy selling the jet ski'],
-  mom: ['call me when you can ❤️', 'did you see the news about the bank?? be careful', 'are you eating enough'],
-  bank: ['Alert: unusual activity on your account (+$250,000)', 'Your recent deposit is under review 🙂'],
+  unk: ['I have your package. it is a pink flamingo', 'we need to talk about the boat', 'u up? this is not a booty call. there is a gator', 'wrong number?', 'I know what you did on Ocean Drive', 'is this the guy selling the jet ski'],
+  mom: ['I saw you on the news. you looked good!', 'there is a man in my kitchen. he says he is your friend', 'call me when you can ❤️', 'did you see the news about the bank?? be careful', 'are you eating enough'],
+  bank: ['Alert: unusual activity on your account (+$250,000)', 'Your recent deposit is under review 🙂', 'Alert: a very large purchase at a pawn shop. Was this you?', 'Your credit score has changed (it went up?)'],
+  gus: ['got a new gator. his name is also Kevin', 'airboat tours are 40% legal now', 'do NOT feed the one by the dock', 'you need a guide? I need a guide to my own business'],
+  sal: ['do not say anything. do not say ANYTHING', 'I just got you off. you owe me a boat', 'my retainer is a retainer, call it a day', 'the judge liked you. weird'],
+  chuy: ['your car is ready. mostly. there is a new noise', 'paint is dry. do not touch it. DO NOT', 'I put something in the trunk. do not ask', 'need tires? I got tires. do not ask where'],
+  tony: ['I am outside. which outside. the other outside', 'free ride if you tell nobody', 'airport run, no questions, 20 bucks', 'meter is broken. meter has always been broken'],
+  fiona: ['I flipped a house. it was not mine. it is mine now', 'ocean view! (from the roof)', 'I need a buyer by Friday for reasons', 'flood damage is a "water feature"'],
+  benny: ['need a bail? I got a bail', 'you are not in trouble. YET', 'out in 20 min. bring cash', 'call me before you call the cops'],
+  pawn: ['we bought a ring yesterday. no questions', 'cash for gold. cash for anything really', 'you left a jet ski here. it is ours now', 'open late. open always. open illegally'],
+  jimmy: ['jet ski rental, $50, no ID, no insurance, no regrets', 'there is a boat on my dock. not mine. weird', 'waves are huge today', 'you broke the jet ski. you OWE me'],
+  nia: ['neon green or neon pink. choose', 'I did a set for Liora. she tipped in diamonds', 'your nails are a crime scene', 'come before your big job, you need a good manicure for the getaway'],
+  karen: ['your lawn is not up to code', 'I have reported your car to the HOA', 'the flamingo on your roof is a violation', 'I am calling the manager. of the neighborhood'],
+  rob: ['they are watching. I saw a light', 'a UFO landed in the Everglades. I have photos. they are blurry', 'do you believe in aliens? asking for them', 'I think the president is a lizard. Florida lizard'],
+  pete: ['bless you. also you owe the church 40 grand', 'sermon is at 8. bring a getaway car', 'forgive and forget, but mostly forget the cash', 'the choir wants a feature. DJ Nate said yes'],
+  gina: ['race tonight at midnight. loser pays for gas', 'I will smoke you. I will smoke you twice', 'you wanna see something fast? look behind you', 'new tires. new attitude. same crash'],
+  mully: ['I moved your couch. then I moved it again. then it vanished', 'moving is an art. so is stealing. same truck', 'need 3 guys and a van? I got 3 guys', 'your stuff is in storage. which storage. a storage'],
 };
 const ME = ['omw 🚗', 'lol', 'say less', 'nope', 'who is this', '💜', 'not again 😭', 'I\'m in', 'send location'];
-const BACK = { liora: ['good 💜', 'hurry', 'love you', 'hehe'], sienna: ['LETS GOOO', 'knew you would', 'lmaooo', '🔥🔥'], lucia: ['good.', 'don\'t be late'], jason: ['cool', 'bet'], dave: ['🏍️🏍️'], unk: ['...'], mom: ['❤️'], bank: ['This number does not accept replies.'] };
+const BACK = { liora: ['good 💜', 'hurry', 'love you', 'hehe'], sienna: ['LETS GOOO', 'knew you would', 'lmaooo', '🔥🔥'], lucia: ['good.', 'don\'t be late'], jason: ['cool', 'bet'], dave: ['🏍️🏍️'], unk: ['...'], mom: ['❤️'], bank: ['This number does not accept replies.'], gus: ['🐊'], sal: ['I did not hear that'], chuy: ['👍'], tony: ['ok boss'], fiona: ['sold!'], benny: ['bet'], pawn: ['cash only'], jimmy: ['hang ten'], nia: ['💅💅'], karen: ['I will be reporting this'], rob: ['they are listening'], pete: ['amen'], gina: ['see you at the line'], mully: ['we got it'] };
 const JOBS = [
-  { id: 'heist', from: 'sienna', t: 'The Bank Job', g: 'Liora & Sienna · Leonida First National', p: 'Sienna found a bank with "really bad security". Grab the bags, don\'t trip the alarm, meet Liora in the convertible.', pay: 250000, steps: ['Casing the bank…', 'Masks on…', 'Grabbing the bags…', 'Alarm!! RUN', 'Into the convertible…'] },
-  { id: 'gator', from: 'sienna', t: 'Gator Problems', g: 'Sienna · Grassrivers', p: 'Kevin the gator is back and he brought friends. Get the airboat and get Sienna out.', pay: 12000, steps: ['Starting the airboat…', 'Dodging gators…', 'Sienna is wrestling one?!', 'Pulling her on board…'] },
-  { id: 'dunes', from: 'dave', t: 'Dune Run', g: 'Dirt Bike Dave · Mount Kalaga', p: 'Race the dunes before sunset. First one to the water wins.', pay: 8000, steps: ['Revving up…', 'Big jump!', 'Mud everywhere…', 'Photo finish…'] },
-  { id: 'boat', from: 'jason', t: 'Boat Trouble', g: 'Jason · Port Gellhorn', p: 'The guy with the boat wants cash up front. Drop it off, pick up the package, no questions.', pay: 45000, steps: ['Driving to the docks…', 'Counting the cash…', 'Swapping bags…', 'Losing the tail…'] },
-  { id: 'jewels', from: 'liora', t: 'Little Cuba Sprint', g: 'Liora · Little Cuba', p: 'Liora wants to "window shop". The windows are made of diamonds. Bring running shoes.', pay: 90000, steps: ['Walking in casual…', 'Grab and go!', 'Cops on foot…', 'Down the neon alley…'] },
-  { id: 'driver', from: 'lucia', t: 'Clean Car', g: 'Lucia · Vice City', p: 'Pick Lucia up in a clean car with a full tank. Don\'t ask what\'s in the bag.', pay: 30000, steps: ['Gassing up…', 'Pickup…', 'Two stars…', 'Lost them under the bridge…'] },
+  { id: 'heist', from: 'sienna', t: 'The Bank Job', g: 'Liora & Sienna · Leonida First National', p: 'Sienna found a bank with "really bad security". Grab the bags, don\'t trip the alarm, meet Liora in the convertible.', unlock: ['fiona', 'benny'], then: 'benny1', pay: 250000, steps: ['Casing the bank…', 'Masks on…', 'Grabbing the bags…', 'Alarm!! RUN', 'Into the convertible…'] },
+  { id: 'gator', from: 'sienna', t: 'Gator Problems', g: 'Sienna · Grassrivers', p: 'Kevin the gator is back and he brought friends. Get the airboat and get Sienna out.', unlock: ['gus'], then: 'gus1', pay: 12000, steps: ['Starting the airboat…', 'Dodging gators…', 'Sienna is wrestling one?!', 'Pulling her on board…'] },
+  { id: 'dunes', from: 'dave', t: 'Dune Run', g: 'Dirt Bike Dave · Mount Kalaga', p: 'Race the dunes before sunset. First one to the water wins.', unlock: ['gina', 'jimmy'], pay: 8000, steps: ['Revving up…', 'Big jump!', 'Mud everywhere…', 'Photo finish…'] },
+  { id: 'boat', from: 'jason', t: 'Boat Trouble', g: 'Jason · Port Gellhorn', p: 'The guy with the boat wants cash up front. Drop it off, pick up the package, no questions.', unlock: ['sal', 'pawn'], then: 'sal1', pay: 45000, steps: ['Driving to the docks…', 'Counting the cash…', 'Swapping bags…', 'Losing the tail…'] },
+  { id: 'jewels', from: 'liora', t: 'Little Cuba Sprint', g: 'Liora · Little Cuba', p: 'Liora wants to "window shop". The windows are made of diamonds. Bring running shoes.', unlock: ['nia', 'pawn'], pay: 90000, steps: ['Walking in casual…', 'Grab and go!', 'Cops on foot…', 'Down the neon alley…'] },
+  { id: 'gus1', from: 'gus', t: 'Kevin Escapes', g: 'Gator Gus · Grassrivers', p: 'Kevin got out of the pen again and he is at the gas station. Bring a net and a lot of chicken.', req: 'gator', unlock: ['rob'], then: 'rob1', pay: 15000, steps: ['Driving to the gas station…', 'Kevin is in the freezer aisle…', 'Chicken bait!', 'Loading him into the truck…'] },
+  { id: 'sal1', from: 'sal', t: 'Make It Disappear', g: 'Slick Sal · Downtown', p: 'A client has an unfortunate stack of paperwork. Take it to the shredder in Little Havana. Quietly.', req: 'boat', unlock: ['pete'], then: 'pete1', pay: 60000, steps: ['Picking up the box…', 'Tailed by a van…', 'Shredder jam!!', 'Burning the rest…'] },
+  { id: 'chuy1', from: 'chuy', t: 'Garage Pickup', g: 'Chuy\'s Garage · Industrial', p: 'Pick up a car Chuy "found" and drive it to the buyer without scratching the paint.', req: 'driver', unlock: ['mully'], then: 'gina1', pay: 38000, steps: ['Hotwiring…', 'Cops spotted!', 'Down the alley…', 'Delivering the car…'] },
+  { id: 'tony1', from: 'tony', t: 'Taxi Run', g: 'Cuban Tony · Little Cuba', p: 'Tony needs a second driver. The passenger is nervous and the trunk is heavy.', req: 'driver', pay: 9000, steps: ['Picking up the passenger…', 'He is sweating a lot…', 'Roadblock ahead…', 'Dropping him at the dock…'] },
+  { id: 'fiona1', from: 'fiona', t: 'Flip That House', g: 'Fiona · Star Island', p: 'Fiona flipped a house that has a hurricane for a roof. Clear out the iguanas before the buyers arrive.', req: 'heist', unlock: ['mully'], then: 'mully1', pay: 27000, steps: ['Arriving at the house…', 'Iguanas everywhere…', 'Iggy is staring at you…', 'Open house starts…'] },
+  { id: 'benny1', from: 'benny', t: 'Bail Out', g: 'Benny Bails · Vice City PD', p: 'Someone needs bailing out. Bring the money in a gym bag and smile at the desk sergeant.', req: 'heist', unlock: ['karen'], pay: 11000, steps: ['Counting the bail…', 'Desk sergeant stares…', 'Signing papers…', 'Walking him out…'] },
+  { id: 'pawn1', from: 'pawn', t: 'Pawn Palace Job', g: 'Pawn Palace · Port Gellhorn', p: 'A very expensive ring is not where it should be. Find it. Then find who sold it.', req: 'jewels', pay: 52000, steps: ['Checking the back room…', 'A guy is hiding behind the TV…', 'Chase through the market…', 'Recovered the ring…'] },
+  { id: 'jimmy1', from: 'jimmy', t: 'Jet Ski Chase', g: 'Jet Ski Jimmy · Biscayne Bay', p: 'A tourist stole a jet ski. Jimmy wants it back and he wants it dramatic.', req: 'dunes', pay: 14000, steps: ['Hopping on the jet ski…', 'Big wave!', 'The tourist is crying…', 'Towing it home…'] },
+  { id: 'nia1', from: 'nia', t: 'Mani for the Job', g: 'Nia · Ocean Drive', p: 'Nia owes a favor to somebody scary. Deliver a "gift basket" to the address and be polite.', req: 'jewels', pay: 7000, steps: ['Picking up the basket…', 'It is very heavy…', 'Delivering politely…', 'Running away politely…'] },
+  { id: 'rob1', from: 'rob', t: 'They Are Here', g: 'Rob · Everglades', p: 'Rob says a UFO landed. It is a drone. It is also a very expensive drone with money on it.', req: 'gus1', pay: 33000, steps: ['Hiking into the swamp…', 'There IS a light…', 'Drone is fast!', 'Carrying it back to the truck…'] },
+  { id: 'pete1', from: 'pete', t: 'Collection Plate', g: 'Pastor Pete · Little Haiti', p: 'The church needs a "donation" collected from a guy who is in the choir. He refuses to sing.', req: 'sal1', pay: 20000, steps: ['Walking into the church…', 'Choir sings louder…', 'Donation grabbed…', 'Amen. Run.'] },
+  { id: 'gina1', from: 'gina', t: 'Midnight Race', g: 'Gina · Downtown', p: 'Gina bet her car against a stranger. You are driving. Do not crash. (Crash a little.)', req: 'chuy1', pay: 48000, steps: ['Warming up the tires…', 'Burnout!', 'Side by side!', 'Photo finish…'] },
+  { id: 'mully1', from: 'mully', t: 'Wrong Couch', g: 'Mully Moves · Star Island', p: 'Mully moved the wrong couch. It had a safe inside. Go get it back before they notice.', req: 'fiona1', pay: 41000, steps: ['Sneaking into the mansion…', 'It is a very big couch…', 'Dog barking…', 'Out the window with the couch…'] },
+  { id: 'karen1', from: 'karen', t: 'HOA Meeting', g: 'Karen · Star Island', p: 'Karen is holding a hostile HOA meeting. Show up with a donut and distract her while the others sneak in.', req: 'benny1', pay: 6000, steps: ['Walking into the meeting…', 'Karen is yelling…', 'Distraction: donut!', 'The others got away…'] },
+  { id: 'driver', from: 'lucia', t: 'Clean Car', g: 'Lucia · Vice City', p: 'Pick Lucia up in a clean car with a full tank. Don\'t ask what\'s in the bag.', unlock: ['chuy', 'tony'], then: 'chuy1', pay: 30000, steps: ['Gassing up…', 'Pickup…', 'Two stars…', 'Lost them under the bridge…'] },
 ];
+const LOCKED = ['gus', 'sal', 'chuy', 'tony', 'fiona', 'benny', 'pawn', 'jimmy', 'nia', 'karen', 'rob', 'pete', 'gina', 'mully'];   // these text you only after a job unlocks them
 const jobText = j => '📍 New job: ' + j.t + ' - ' + j.p.split('. ')[0] + '.';
-let msgs = LS('vcMsgs', null), cash = LS('vcCash', 0), jobsOn = LS('vcJobs', ['heist']), jobsDone = LS('vcJobsDone', []), liked = LS('vcPostLiked', {}), unread = LS('vcUnread', 2), ord = LS('vcOrder', {});
+let msgs = LS('vcMsgs', null), cash = LS('vcCash', 0), jobsOn = LS('vcJobs', ['heist']), jobsDone = LS('vcJobsDone', []), unlocked = LS('vcUnlocked', []), liked = LS('vcPostLiked', {}), unread = LS('vcUnread', 2), ord = LS('vcOrder', {});
 if(!msgs){ msgs = { liora: [{ f: 'liora', t: 'come find me on Snapmatic 💜', new: 1 }], sienna: [{ f: 'sienna', t: jobText(JOBS[0]), job: 'heist', new: 1 }] }; }
-const save = () => { for(const k in msgs) msgs[k] = msgs[k].slice(-40); SV('vcMsgs', msgs); SV('vcCash', cash); SV('vcJobs', jobsOn); SV('vcJobsDone', jobsDone); SV('vcPostLiked', liked); SV('vcUnread', unread); SV('vcOrder', ord); };
+const save = () => { SV('vcUnlocked', unlocked); for(const k in msgs) msgs[k] = msgs[k].slice(-40); SV('vcMsgs', msgs); SV('vcCash', cash); SV('vcJobs', jobsOn); SV('vcJobsDone', jobsDone); SV('vcPostLiked', liked); SV('vcUnread', unread); SV('vcOrder', ord); };
 
 /* ---------------- DOM ---------------- */
 document.body.insertAdjacentHTML('beforeend', `
@@ -249,7 +409,7 @@ function feedOrder(){
   return ord.ids.map(id => POSTS.find(p => p.id === id)).filter(p => p && !MISSING[key(p)]);
 }
 function feed(){
-  const st = ['liora', 'sienna', 'tyler', 'cars', 'drama', 'iggy', 'gran', 'fman', 'dj', 'pd', 'weather', 'flam', 'skate', 'mike', 'news', 'food', 'lambo', 'yacht', 'realtor', 'fisher', 'gtour', 'wed'];
+  const st = ['liora', 'sienna', 'tyler', 'cars', 'drama', 'iggy', 'gran', 'fman', 'dj', 'pd', 'weather', 'flam', 'skate', 'mike', 'news', 'food', 'lambo', 'yacht', 'realtor', 'fisher', 'gtour', 'wed', 'carl', 'herb', 'gatos', 'marco', 'palm', 'donut', 'reyes', 'mully', 'fiona', 'sal', 'benny', 'nora', 'chuy', 'pawn', 'gus', 'jimmy', 'nia', 'mayor', 'karen', 'chad', 'rob', 'tony', 'frank', 'fm', 'pete', 'gina'];
   $('vcFeed').innerHTML = `<div class="stories">${st.map(k => `<div class="st" data-acct="${k}"><div class="av"><div>${A[k].av ? `<img src="${A[k].av}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.parentNode.textContent='${A[k].e}'">` : A[k].e}</div></div><span>${A[k].h}</span></div>`).join('')}</div>`
     + feedOrder().map(postHTML).join('');
   wire($('vcFeed'));
@@ -319,8 +479,8 @@ function drawChat(){
 function addJobMsg(j){ jobsOn.push(j.id); const m = { f: j.from, t: jobText(j), job: j.id, at: Date.now(), new: 1 }; (msgs[j.from] = msgs[j.from] || []).push(m); return m; }
 function incoming(){
   if(!on()) return;
-  const k = Math.random() < .55 ? pick(['liora', 'sienna']) : pick(Object.keys(LINES));
-  const nj = JOBS.find(j => j.from === k && !jobsOn.includes(j.id));
+  const k = Math.random() < .55 ? pick(['liora', 'sienna']) : pick(Object.keys(LINES).filter(x => !LOCKED.includes(x) || unlocked.includes(x)));
+  const nj = JOBS.find(j => j.from === k && !jobsOn.includes(j.id) && (!j.req || jobsDone.includes(j.req)));
   let m;
   if(nj && Math.random() < .45) m = addJobMsg(nj);
   else { m = { f: k, t: pick(LINES[k]), at: Date.now(), new: 1 }; (msgs[k] = msgs[k] || []).push(m); }
@@ -354,7 +514,7 @@ function run(el, j){
   let i = 0; const n = j.steps.length;
   (function step(){ st.textContent = j.steps[i]; bar.style.width = ((i + 1) / n * 100) + '%';
     if(++i < n) return setTimeout(step, 1100);
-    setTimeout(() => { const first = !jobsDone.includes(j.id); if(first) jobsDone.push(j.id); const pay = first ? j.pay : Math.round(j.pay / 10); cash += pay; save(); badges();
+    setTimeout(() => { const first = !jobsDone.includes(j.id); if(first){ jobsDone.push(j.id); (j.unlock || []).forEach(u => { if(!unlocked.includes(u)){ unlocked.push(u); (msgs[u] = msgs[u] || []).push({ f: u, t: pick(LINES[u] || ['hey']), at: Date.now(), new: 1 }); unread++; notify(u, '📇 New contact: ' + (C[u] ? C[u].n : u)); } }); const nx = JOBS.find(x => x.id === j.then); if(nx && !jobsOn.includes(nx.id)) setTimeout(() => { const mm = addJobMsg(nx); unread++; notify(nx.from, mm.t); save(); badges(); if(cur === 'vcMsg') threads(); if(cur === 'vcJob') jobs(); }, 20000 + Math.random() * 20000); } const pay = first ? j.pay : Math.round(j.pay / 10); cash += pay; save(); badges();
       $('vcPay').textContent = '+$' + pay.toLocaleString(); const P2 = $('vcPassed'); P2.classList.add('on'); setTimeout(() => { P2.classList.remove('on'); if(cur === 'vcJob') jobs(); }, 2600);
       const nx = JOBS.find(x => !jobsOn.includes(x.id));
       if(nx) setTimeout(() => { const m = addJobMsg(nx); unread++; save(); badges(); notify(nx.from, m.t); if(cur === 'vcJob') jobs(); }, 6000);
