@@ -47,7 +47,7 @@ const lvlBox = $('#myLvl'); lvlBox.value = myLvl;
 function setLvl(v) { myLvl = Math.max(1, Math.min(79, Math.round(+v) || 1)); lvlBox.value = myLvl; LS.set('lvl', myLvl); if (D && ['home', 'quests'].includes(tab)) render(); }
 lvlBox.addEventListener('change', () => setLvl(lvlBox.value));
 $('#lvlDown').addEventListener('click', () => setLvl(myLvl - 1)); $('#lvlUp').addEventListener('click', () => setLvl(myLvl + 1));
-const TYPE = { visit: ['go', 'Go to'], shoot: ['kill', 'Kill'], findItem: ['find', 'Find'], giveItem: ['hand', 'Hand over'], plantItem: ['visit', 'Plant'], findQuestItem: ['find', 'Find'], giveQuestItem: ['hand', 'Hand over'], extract: ['visit', 'Extract'], mark: ['visit', 'Mark'], buildWeapon: ['find', 'Build'], plantQuestItem: ['visit', 'Plant'], traderLevel: ['hand', 'Trader'], taskStatus: ['hand', 'Quest'], useItem: ['find', 'Use'], skill: ['find', 'Skill'], sellItem: ['hand', 'Sell'] };
+const TYPE = { visit: ['go', 'Go to'], shoot: ['kill', 'Kill'], findItem: ['find', 'Find'], giveItem: ['hand', 'Hand over'], plantItem: ['visit', 'Plant'], findQuestItem: ['find', 'Find'], giveQuestItem: ['hand', 'Hand over'], extract: ['visit', 'Extract'], mark: ['visit', 'Mark'], buildWeapon: ['find', 'Build'], plantQuestItem: ['visit', 'Plant'], traderLevel: ['hand', 'Trader'], taskStatus: ['hand', 'Quest'], useItem: ['find', 'Use'], skill: ['find', 'Skill'], sellItem: ['hand', 'Sell'], experience: ['find', 'Condition'], globalVariable: ['hand', 'Rule'], traderStanding: ['hand', 'Reputation'], dialogue: ['go', 'Talk to'] };
 const cv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#9d8bff';
 const sec = t => h('h2', { class: 'sec', text: t });
 
@@ -150,9 +150,9 @@ function ring(frac) {
 const TILE = { maps: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14', ammo: 'M9 3h6l1 6v12H8V9zM8 9h8', items: 'M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6', traders: 'M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6', hideout: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-5h4v5', keys: 'M14 10a4 4 0 1 0-3.9 4L4 20v2h3v-2h2v-2h2l1.5-1.5' };
 function tile(label, path, fn) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', path); s.append(p); return h('div', { class: 'tile', onclick: fn }, s, label); }
 function renderHome() {
-  const nDone = D.quests.filter(q => done.has(q.id)).length, tot = D.quests.length, next = D.quests.filter(questAvailable).sort((a, b) => a.l - b.l || a.n.localeCompare(b.n)).slice(0, 5);
+  const nDone = D.quests.filter(q => done.has(q.id)).length, tot = D.quests.length, avail = D.quests.filter(questAvailable), next = avail.sort((a, b) => a.l - b.l || a.n.localeCompare(b.n)).slice(0, 5), nAvail = avail.length;
   view.append(h('div', { class: 'hero' }, h('div', { class: 'ring' }, ring(nDone / tot), h('b', { text: Math.round(100 * nDone / tot) + '%' })),
-    h('div', null, h('h1', { text: 'Raid ready?' }), h('p', { text: `${nDone} of ${tot} quests done \u00b7 level ${myLvl}` }), h('p', { text: next.length ? next.length + '+ quests available to you right now' : 'Tick off quests as you finish them' }),
+    h('div', null, h('h1', { text: 'Raid ready?' }), h('p', { text: `${nDone} of ${tot} quests done \u00b7 level ${myLvl}` }), h('p', { text: nAvail ? nAvail + (nAvail === 1 ? ' quest' : ' quests') + ' available to you right now' : 'Tick off quests as you finish them' }),
       h('button', { class: 'btn', style: 'margin-top:8px', text: 'Quest objectives now', onclick: () => go('now') }))));
   // position ping
   const room = LS.get('room', '');
@@ -162,7 +162,7 @@ function renderHome() {
     h('input', { type: 'text', placeholder: roomOk(room) ? 'Connected \u2713 (paste a new link to change)' : 'Paste your ping link here', autocomplete: 'off', onchange: e => { const m = /(tmap-[a-z0-9]{12})/i.exec(e.target.value); if (m) { LS.set('room', m[1].toLowerCase()); location.reload(); } else e.target.value = ''; } })));
   view.append(pc);
   // 2026-12-19: Kitsune (Discord bot) link
-  const kc = h('div', { class: 'card pingcard', style: '--c:var(--accent2)' }, h('div', { class: 'pad' }, h('b', null, h('span', { class: 'live' + (kitLive ? ' on' : '') }), '\ud83e\udd8a Kitsune (Discord bot)'),
+  const kc = h('div', { class: 'card pingcard', style: '--c:var(--accent2)' }, h('div', { class: 'pad' }, h('b', null, h('span', { class: 'live kit' + (kitLive ? ' on' : '') }), '\ud83e\udd8a Kitsune (Discord bot)'),
     h('p', { class: 'sum', text: 'Link once, then ask Kitsune "what quests do I have on Customs?", "what do I bring?" or "take me to ..." and the spot shows here. Works while this page is open.' }),
     roomOk(room) ? h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px' }, h('code', { text: '-guide ' + room, style: 'user-select:all;padding:4px 8px;border-radius:6px;background:var(--inset)' }),
       h('button', { class: 'go', text: 'Copy', onclick: async e => { try { await navigator.clipboard.writeText('-guide ' + room); e.target.textContent = 'Copied \u2713'; } catch { prompt('Copy this into Discord:', '-guide ' + room); } } }))
@@ -296,7 +296,7 @@ function renderNeeds() {
     for (const o of q.ob) { if (!o.ii || o.o || CURRENCY.has(o.ii)) continue; if (o.t === 'findItem' && handed.has(o.ii)) continue; add(o.ii, (IT[o.ii] || {}).n || (o.i || ['?'])[0], o.c || 1, o.fir, q.n + ' (lvl ' + q.l + ')', 'q'); }
   }
   for (const st of D.hideout) for (const l of st.lv) { if (hdone.has(st.n + ':' + l.l)) continue; for (const [n, c, fir, id] of l.it) if (id && !CURRENCY.has(id)) add(id, n, c, fir, st.n + ' lvl ' + l.l, 'hd'); }
-  let list = Object.values(need).filter(e => (NS.src === 'all' || e[NS.src] > 0) && (!NS.fir || e.fir > 0) && (!NS.q || e.n.toLowerCase().includes(NS.q.toLowerCase())));
+  let list = Object.values(need).filter(e => (NS.src === 'all' || e[NS.src] > 0) && (!NS.fir || e.fir > 0));
   list.sort((a, b) => b.tot - a.tot || a.n.localeCompare(b.n));
   const box = h('div');
   const search = h('input', { type: 'search', placeholder: 'Search the list\u2026', value: NS.q, autocomplete: 'off', oninput: e => { NS.q = e.target.value; draw(); } });
@@ -329,10 +329,11 @@ function renderTraders() {
   });
   view.append(h('p', { class: 'foot', text: 'Restock times are from when the data was built.' }));
 }
+const HOPEN = new Set();   // stations left open, so ticking a level does not close the card
 function renderHideout() {
   const hr = s => s < 3600 ? Math.round(s / 60) + 'm' : s < 86400 ? (s / 3600).toFixed(1) + 'h' : (s / 86400).toFixed(1) + 'd';
   for (const st of D.hideout) {
-    const card = h('div', { class: 'card', style: '--c:var(--info)' }, h('div', { class: 'hd', onclick: () => card.classList.toggle('open') },
+    const card = h('div', { class: 'card' + (HOPEN.has(st.n) ? ' open' : ''), style: '--c:var(--info)' }, h('div', { class: 'hd', onclick: () => { card.classList.toggle('open') ? HOPEN.add(st.n) : HOPEN.delete(st.n); } },
       h('div', { class: 't' }, h('b', { text: st.n }), h('small', { text: st.lv.length + ' level' + (st.lv.length === 1 ? '' : 's') })), h('span', { class: 'arrow', text: '\u25b8' })),
       h('div', { class: 'bd' }, st.lv.map(l => [h('h4', { text: 'Level ' + l.l + (l.tm ? ' \u00b7 ' + hr(l.tm) + ' build' : '') }), (() => { const k = st.n + ':' + l.l; return h('button', { class: 'go', text: hdone.has(k) ? '\u2713 Built (tap to undo)' : 'Mark as built', onclick: () => { hdone.has(k) ? hdone.delete(k) : hdone.add(k); LS.set('hdone', [...hdone]); render(); } }); })(),
         l.st.length || l.tr.length ? h('div', null, l.st.map(([n, lv]) => h('span', { class: 'tag', text: n + ' lvl ' + lv })), l.tr.map(([n, v]) => h('span', { class: 'tag', text: n + ' loyalty ' + v }))) : null,
@@ -421,7 +422,8 @@ async function pingInit() {
       ME = { map: mk, x, z, y: +p.y || 0, t: Date.now(), who: typeof p.who === 'string' ? p.who.slice(0, 40) : '' };
       pingBar(); kitPush(); if (tab === 'maps' || tab === 'home') render();
     });
-    pingCh.subscribe(st => { if (st === 'SUBSCRIBED') { kitLive = true; kitPush(true); } });
+    pingCh.subscribe(st => { if (st === 'SUBSCRIBED') { kitLive = true; kitPush(true); } else kitLive = false;
+      document.querySelectorAll('.live.kit').forEach(e => e.classList.toggle('on', kitLive)); });
     setInterval(pingBar, 15000);
   } catch (e) { console.warn('ping', e.message); }
 }
@@ -458,12 +460,16 @@ function kitPush(now) {
 }
 
 /* ---------------- sync progress between devices (link, nothing stored on a server) ---------------- */
-const enc = () => 'v1.' + myLvl + '.' + [...done].map(i => i.slice(0, 6)).join('');
+// v2 (2026-12-23): 8 characters per quest. v1 used 6, and many quests share those, so a sync ticked quests you had not done.
+const enc = () => 'v2.' + myLvl + '.' + [...done].map(i => i.slice(0, 8)).join('');
 function importSync(str) {
-  const m = /^v1\.(\d+)\.([0-9a-f]*)$/.exec((str || '').trim()); if (!m || m[2].length % 6) return false;
-  const pre = new Set(m[2].match(/.{6}/g) || []); let n = 0;
-  for (const q of D.quests) if (pre.has(q.id.slice(0, 6)) && !done.has(q.id)) { done.add(q.id); n++; }
-  saveDone(); setLvl(Math.max(myLvl, +m[1])); return n;
+  const m = /^v([12])\.(\d+)\.([0-9a-f]*)$/.exec((str || '').trim()), w = m && m[1] === '1' ? 6 : 8; if (!m || m[3].length % w) return false;
+  const pre = {}, all = {}; let n = 0;
+  (m[3].match(new RegExp('.{' + w + '}', 'g')) || []).forEach(p => { pre[p] = (pre[p] || 0) + 1; });
+  D.quests.forEach(q => { const p = q.id.slice(0, w); all[p] = (all[p] || 0) + 1; });
+  // a short code that fits several quests only counts when all of them were done on the other device
+  for (const q of D.quests) { const p = q.id.slice(0, w); if (pre[p] >= all[p] && !done.has(q.id)) { done.add(q.id); n++; } }
+  saveDone(); setLvl(Math.max(myLvl, +m[2])); return n;
 }
 function syncCard() {
   const link = () => location.origin + location.pathname + '#sync=' + enc();
@@ -473,10 +479,13 @@ function syncCard() {
   return h('div', { class: 'card pingcard', style: '--c:var(--info)' }, h('div', { class: 'pad' }, h('b', { text: '\ud83d\udd04 Sync PC and phone' }), msg, copy(link, 'Copy sync link'), copy(enc, 'Copy code'), inp));
 }
 function syncFromHash() {
-  const m = /#sync=(v1\.[0-9.a-f]+)/.exec(location.hash); if (!m) return;
+  const m = /#sync=(v[12]\.[0-9.a-f]+)/.exec(location.hash); if (!m) return;
   const n = importSync(m[1]); history.replaceState(null, '', location.pathname + location.search);
   if (n !== false) { render(); const b = h('div', { class: 'warn', text: 'Synced: ' + n + ' quests added, level ' + myLvl + '.' }); view.prepend(b); setTimeout(() => b.remove(), 6000); }
 }
+
+// a sync or room link opened while the guide is already open
+window.addEventListener('hashchange', () => { if (/room=tmap-/i.test(location.hash)) location.reload(); else if (D) syncFromHash(); });
 
 /* ---------------- install as an app ---------------- */
 let deferredInstall = null;

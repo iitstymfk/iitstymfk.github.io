@@ -386,16 +386,18 @@ addEventListener('keydown', e => { if(!box.classList.contains('on')) return;
 /* ---------------- Snapmatic ---------------- */
 const tag = s => esc(s).replace(/@([\w.]+)/g, (m, h) => { const k = Object.keys(A).find(x => A[x].h === h); return k ? `<b class="tag" data-acct="${k}">@${h}</b>` : m; }).replace(/#(\w+)/g, '<span class="tag">#$1</span>');
 const ago = i => i < 4 ? (i * 7 + 3) + ' minutes ago' : i < 12 ? (i - 2) + ' hours ago' : (i - 10) + ' days ago';
+const cmts = LS('vcCmts', {});   // comments you write: only on this device
 function postHTML(p, i){
   const a = A[p.a], lk = liked[p.id], src = mediaSrc(p);
   const media = p.vid ? `<video src="${M + p.vid}.mp4" poster="${src}" muted loop playsinline preload="none"></video><button class="snd" aria-label="Sound">🔇</button>` : `<img src="${src}" alt="" loading="lazy">`;
   return `<div class="post" data-id="${p.id}">
     <div class="ph1">${av(p.a)}<div class="who" data-acct="${p.a}"><b>${a.h}</b>${a.v ? ' <span class="vf">✔</span>' : ''}<small>${esc(p.loc)}</small></div><span style="opacity:.6">•••</span></div>
     <div class="media${/^two_|^npc_party/.test(p.vid || p.img || '') ? ' wide' : ''}">${media}<div class="snapf">Snapmatic</div><div class="heart">💜</div></div>
-    <div class="acts"><button class="lk ${lk ? 'on' : ''}" aria-label="Like">${lk ? '♥' : '♡'}</button><button aria-label="Comment">💬</button><button aria-label="Share">✈</button></div>
+    <div class="acts"><button class="lk ${lk ? 'on' : ''}" aria-label="Like">${lk ? '♥' : '♡'}</button><button class="cmb" aria-label="Comment">💬</button><button class="shb" aria-label="Share">✈</button></div>
     <div class="txt"><div class="lks">${(p.likes + (lk ? 1 : 0)).toLocaleString()} likes</div>
       <div><b data-acct="${p.a}">${a.h}</b> ${tag(p.cap)}</div>
       ${(p.cm || []).map(c => `<div class="cm"><b data-acct="${c[0]}">${A[c[0]].h}</b> ${tag(c[1])}</div>`).join('')}
+      ${(cmts[p.id] || []).map(t => `<div class="cm"><b>you</b> ${tag(t)}</div>`).join('')}
       <div class="tm">${ago(i)}</div></div></div>`;
 }
 // 2026-12-18 Tyler: his own account is @iitstymfk and only the Ocean Drive photo (us1) is posted on it
@@ -419,7 +421,7 @@ function wire(root){
     const p = POSTS.find(x => x.id === el.dataset.id), m = el.querySelector('.media'), v = m.querySelector('video'), img = m.querySelector('img');
     const miss = () => { MISSING[key(p)] = 1; el.remove(); };
     if(img){ img.onerror = miss; if(img.complete && !img.naturalWidth && img.src) miss(); }
-    if(v){ const t = new Image(); t.onerror = miss; t.src = v.poster;
+    if(v){ const t = new Image(); t.onerror = () => { v.removeAttribute('poster'); v.onerror = miss; v.preload = 'metadata'; }; t.src = v.poster;   // no cover picture: still show the clip
       m.querySelector('.snd').onclick = e => { e.stopPropagation(); v.muted = !v.muted; e.target.textContent = v.muted ? '🔇' : '🔊';
         if(!v.muted) document.querySelectorAll('#vcPhone video').forEach(o => { if(o !== v){ o.muted = true; const b = o.parentNode.querySelector('.snd'); if(b) b.textContent = '🔇'; } });
         v.play().catch(() => {}); }; }
@@ -427,6 +429,14 @@ function wire(root){
       el.querySelector('.lks').textContent = (p.likes + (liked[p.id] ? 1 : 0)).toLocaleString() + ' likes';
       if(liked[p.id]){ const h = m.querySelector('.heart'); h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop'); } };
     el.querySelector('.lk').onclick = e => { e.stopPropagation(); like(); };
+    el.querySelector('.cmb').onclick = e => { e.stopPropagation(); const old = el.querySelector('.addc'); if(old) return old.remove();
+      const f = document.createElement('form'); f.className = 'addc'; f.innerHTML = '<input type="text" maxlength="120" placeholder="Add a comment…" aria-label="Add a comment"><button>Post</button>';
+      f.onsubmit = ev => { ev.preventDefault(); const t = f.firstChild.value.trim(); if(!t) return; cmts[p.id] = (cmts[p.id] || []).concat(t).slice(-10); SV('vcCmts', cmts);
+        const c = document.createElement('div'); c.className = 'cm'; c.innerHTML = '<b>you</b> ' + tag(t); el.querySelector('.txt .tm').before(c); f.remove(); };
+      el.querySelector('.acts').after(f); f.firstChild.focus(); };
+    el.querySelector('.shb').onclick = async e => { e.stopPropagation(); const url = location.origin + location.pathname, a = A[p.a];
+      if(navigator.share && matchMedia('(pointer:coarse)').matches){ try{ await navigator.share({ title: '@' + a.h + ' on Snapmatic', url }); }catch(err){} return; }
+      try{ await navigator.clipboard.writeText(url); toast('Link copied', 'Snapmatic', '✈'); }catch(err){ toast(url, 'Snapmatic', '✈'); } };
     let last = 0; m.addEventListener('click', e => { if(e.target.closest('.snd')) return; const t = Date.now(); if(t - last < 320) like(true); last = t; });
   });
 }
@@ -501,8 +511,10 @@ function notify(k, t){
 setTimeout(() => { if(on() && !document.hidden) incoming(); }, 9000);
 
 /* ---------------- Jobs ---------------- */
+let running = 0;   // a new text must not redraw the list while a job's progress bar is moving
 function jobs(){
   $('vcCash').textContent = '$' + cash.toLocaleString();
+  if(running) return;
   $('vcJobs').innerHTML = JOBS.filter(j => jobsOn.includes(j.id)).map(j => { const d = jobsDone.includes(j.id);
     return `<div class="jb ${d ? 'done' : ''}" data-j="${j.id}"><div class="jt">${esc(j.t)}</div><div class="jg">${esc(j.g)} · $${j.pay.toLocaleString()}</div><p>${esc(j.p)}</p>
       <button>${d ? '✓ Replay' : '▶ Start'}</button><div class="prog"><i></i></div><div class="jg st" style="margin-top:4px"></div></div>`; }).join('')
@@ -510,14 +522,14 @@ function jobs(){
   $('vcJobs').querySelectorAll('.jb').forEach(el => el.querySelector('button').onclick = e => { e.stopPropagation(); run(el, JOBS.find(j => j.id === el.dataset.j)); });
 }
 function run(el, j){
-  const b = el.querySelector('button'), pr = el.querySelector('.prog'), bar = pr.firstChild, st = el.querySelector('.st'); b.disabled = true; pr.style.display = 'block';
+  const b = el.querySelector('button'), pr = el.querySelector('.prog'), bar = pr.firstChild, st = el.querySelector('.st'); b.disabled = true; pr.style.display = 'block'; running++;
   let i = 0; const n = j.steps.length;
   (function step(){ st.textContent = j.steps[i]; bar.style.width = ((i + 1) / n * 100) + '%';
     if(++i < n) return setTimeout(step, 1100);
-    setTimeout(() => { const first = !jobsDone.includes(j.id); if(first){ jobsDone.push(j.id); (j.unlock || []).forEach(u => { if(!unlocked.includes(u)){ unlocked.push(u); (msgs[u] = msgs[u] || []).push({ f: u, t: pick(LINES[u] || ['hey']), at: Date.now(), new: 1 }); unread++; notify(u, '📇 New contact: ' + (C[u] ? C[u].n : u)); } }); const nx = JOBS.find(x => x.id === j.then); if(nx && !jobsOn.includes(nx.id)) setTimeout(() => { const mm = addJobMsg(nx); unread++; notify(nx.from, mm.t); save(); badges(); if(cur === 'vcMsg') threads(); if(cur === 'vcJob') jobs(); }, 20000 + Math.random() * 20000); } const pay = first ? j.pay : Math.round(j.pay / 10); cash += pay; save(); badges();
+    setTimeout(() => { running--; const first = !jobsDone.includes(j.id); if(first){ jobsDone.push(j.id); (j.unlock || []).forEach(u => { if(!unlocked.includes(u)){ unlocked.push(u); (msgs[u] = msgs[u] || []).push({ f: u, t: pick(LINES[u] || ['hey']), at: Date.now(), new: 1 }); unread++; notify(u, '📇 New contact: ' + (C[u] ? C[u].n : u)); } }); const nx = JOBS.find(x => x.id === j.then); if(nx && !jobsOn.includes(nx.id)) setTimeout(() => { if(jobsOn.includes(nx.id)) return; const mm = addJobMsg(nx); unread++; notify(nx.from, mm.t); save(); badges(); if(cur === 'vcMsg') threads(); if(cur === 'vcJob') jobs(); }, 20000 + Math.random() * 20000); } const pay = first ? j.pay : Math.round(j.pay / 10); cash += pay; save(); badges();
       $('vcPay').textContent = '+$' + pay.toLocaleString(); const P2 = $('vcPassed'); P2.classList.add('on'); setTimeout(() => { P2.classList.remove('on'); if(cur === 'vcJob') jobs(); }, 2600);
-      const nx = JOBS.find(x => !jobsOn.includes(x.id));
-      if(nx) setTimeout(() => { const m = addJobMsg(nx); unread++; save(); badges(); notify(nx.from, m.t); if(cur === 'vcJob') jobs(); }, 6000);
+      const nx = JOBS.find(x => !jobsOn.includes(x.id) && x.id !== j.then && (!x.req || jobsDone.includes(x.req)));
+      if(nx) setTimeout(() => { if(jobsOn.includes(nx.id)) return; const m = addJobMsg(nx); unread++; save(); badges(); notify(nx.from, m.t); if(cur === 'vcJob') jobs(); }, 6000);
     }, 900); })();
 }
 
@@ -595,7 +607,7 @@ function cam(){
       $('vcDots').innerHTML = P.map(() => '<i></i>').join(''); toast('Saved to Photos - tap to see it');
     }catch(err){ toast('📸 Snap!'); } };
 })();
-function toast(t){ const b = $('vcBan'); b.innerHTML = `<div class="ic" style="background:#ff4fb4">📷</div><div><b>Camera</b>${esc(t)}</div>`; b.onclick = e => { e.stopPropagation(); b.classList.remove('on'); go('vcPhotos'); };
+function toast(t, from, ic){ const b = $('vcBan'); b.innerHTML = `<div class="ic" style="background:#ff4fb4">${ic || '📷'}</div><div><b>${from || 'Camera'}</b>${esc(t)}</div>`; b.onclick = e => { e.stopPropagation(); b.classList.remove('on'); if(!from) go('vcPhotos'); };
   b.classList.add('on'); clearTimeout(banT); banT = setTimeout(() => b.classList.remove('on'), 2200); }
 
 /* ---------------- edits from the theme editor (✏️ Edit → Extras; saved in site.json → themeEdits.gta6.extras.phone) ---------------- */

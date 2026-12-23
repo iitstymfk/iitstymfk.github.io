@@ -1078,10 +1078,11 @@ function spotMark(p) {
   S.spot = L.marker(ll(p), { icon: icon('spot', '#ffd27a'), interactive: false, zIndexOffset: 1000 }).addTo(S.map);
   clearTimeout(S.spotT); S.spotT = setTimeout(() => { if (S.spot && S.map) S.map.removeLayer(S.spot); S.spot = null; }, 20000);
 }
+const KEY_ALIAS = { 'night-factory': 'factory', 'ground-zero-21': 'ground-zero', 'ground-zero-tutorial': 'ground-zero', 'the-lab-dark': 'the-lab' };  // same map, other name in the quest data
 function parseHash() {
   // 2026-12-16: optional "&focus=<id>&label=<name>" after the view (links from the Discord bot) highlight that spot
   const dec = s => { try { return decodeURIComponent(s); } catch { return s; } };
-  const [main, ...ps] = location.hash.slice(1).split('&'), [key, rest] = dec(main).split('@');
+  const [main, ...ps] = location.hash.slice(1).split('&'), [key0, rest] = dec(main).split('@'), key = KEY_ALIAS[key0] || key0;
   const prm = {}; for (const q of ps) { const i = q.indexOf('='); if (i > 0) prm[dec(q.slice(0, i))] = dec(q.slice(i + 1)); }
   const v = rest ? rest.split(',').map(Number) : null;
   const view = v && Number.isFinite(v[0]) && Number.isFinite(v[1]) ? { x: v[0], z: v[1], zoom: Number.isFinite(v[2]) && v[2] ? v[2] : null } : null;
@@ -1256,7 +1257,8 @@ function bindUI() {
 
   let qt; $('#qSearch').oninput = () => { clearTimeout(qt); qt = setTimeout(renderQuests, 150); };
   $('#myLevel').value = F.lvl; $('#myLevel').onchange = () => { F.lvl = +$('#myLevel').value; save(); renderQuests(); };
-  $('#hideDone').onchange = () => { renderQuests(); renderTracker(); }; $('#kappaOnly').onchange = renderQuests;
+  $('#hideDone').checked = F.hideDone !== false; $('#hideDone').onchange = () => { F.hideDone = $('#hideDone').checked; save(); renderQuests(); renderTracker(); };
+  $('#kappaOnly').checked = !!F.kappaOnly; $('#kappaOnly').onchange = () => { F.kappaOnly = $('#kappaOnly').checked; save(); renderQuests(); };
   $('#lkOnly').checked = F.lkOnly; $('#lkOnly').onchange = () => { F.lkOnly = $('#lkOnly').checked; save(); renderQuests(); };
   $('#onlyTracked').checked = F.onlyTracked; $('#onlyTracked').onchange = () => { F.onlyTracked = $('#onlyTracked').checked; save(); renderQuests(); };
   let tt; $('#trkSearch').oninput = () => { clearTimeout(tt); tt = setTimeout(trackerSearch, 120); };
@@ -1313,7 +1315,7 @@ function cleanFocus(f) {  // only known shapes go further (in ?live=<url> mode t
   const s = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
   const num = v => v != null && v !== '' && finite(+v) ? +v : undefined;
   const pt = p => p && typeof p === 'object' && num(p.x) !== undefined && num(p.z) !== undefined ? { x: num(p.x), z: num(p.z), y: num(p.y), label: s(p.label, 120), sub: s(p.sub, 200), id: s(p.id, 120) } : null;
-  const out = { map: s(f.map, 40), clear: f.clear === true, label: s(f.label, 120), sub: s(f.sub, 200), user: s(f.user, 60), uname: s(f.uname, 60), id: s(f.id, 120), kind: s(f.kind, 20), zoom: num(f.zoom) };
+  const out = { map: KEY_ALIAS[s(f.map, 40)] || s(f.map, 40), clear: f.clear === true, label: s(f.label, 120), sub: s(f.sub, 200), user: s(f.user, 60), uname: s(f.uname, 60), id: s(f.id, 120), kind: s(f.kind, 20), zoom: num(f.zoom) };
   out.points = Array.isArray(f.points) ? f.points.slice(0, 40).map(pt).filter(Boolean) : [];
   const main = pt(f);
   if (main && !out.points.length) out.points = [Object.assign(main, { label: main.label || out.label, sub: main.sub || out.sub, id: main.id || out.id })];

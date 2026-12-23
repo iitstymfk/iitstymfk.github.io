@@ -73,6 +73,9 @@ body[data-theme=gta6] #vcToast.on{display:flex}
 #vcPhone .acts{display:flex;gap:16px;padding:8px 12px 2px;font-size:22px}
 #vcPhone .acts button{background:none;border:0;color:#fff;font-size:22px;cursor:pointer;padding:0}
 #vcPhone .acts .lk.on{color:#ff3d7f}
+#vcPhone .addc{display:flex;gap:6px;padding:6px 12px 2px}
+#vcPhone .addc input{flex:1;min-width:0;background:#1d1830;border:1px solid #3a3058;color:#fff;border-radius:14px;padding:7px 10px;font:400 16px Kanit}
+#vcPhone .addc button{background:none;border:0;color:#ff8ad0;font:600 14px Kanit;cursor:pointer}
 #vcPhone .txt{padding:2px 12px;font-size:13px;line-height:1.35}
 #vcPhone .txt .lks{font-weight:700}
 #vcPhone .txt .cm{opacity:.85;margin-top:2px}

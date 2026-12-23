@@ -4023,7 +4023,7 @@ if(isOwner){
   const TAPS = { '':'Nothing', nod:'🙇 Tilt down (bow)', back:'😮 Lean back', jump:'🦘 Jump', spin:'🔄 Spin', flip:'🪙 Flip', shake:'📳 Shake', squish:'🍮 Squish', wiggle:'〰️ Wiggle', grow:'🔍 Grow' };
   const BURSTS = { '':'None', sparkles:'✦ Sparkles', hearts:'💖 Hearts', stars:'⭐ Stars', custom:'Your own emoji ↓' };
   const PLACES = { both:'Both sides of name', left:'Left of name', right:'Right of name', above:'Above name', below:'Below name', none:'Hidden' };
-  let SW = window.SITEF ? JSON.parse(JSON.stringify(SITE)) : {}, siteDirty = false, OGW = null, hist = null, selDeco = -1, W = {}, tab = 'text', lastSaved = JSON.parse(JSON.stringify(EDITS)), dragOn = false, uploads = [];
+  let SW = window.SITEF ? JSON.parse(JSON.stringify(SITE)) : {}, siteDirty = false, OGW = null, hist = null, selDeco = -1, W = {}, tab = 'text', lastSaved = JSON.parse(JSON.stringify(EDITS)), dragOn = false, uploads = [], failedUps = {};
   const st = msg => $('epStatus').textContent = msg;
   const hasMusic = !!$('musicPanel');
   const KEYMSG = hasMusic ? 'Add your GitHub key in 🎵 first (one-time setup).' : 'Add the GitHub key first: Theme tab → GitHub key.';
@@ -4319,6 +4319,7 @@ ${img ? `<meta property="og:image" content="${attr(img)}">\n` : ''}<meta name="t
     if(!getTok()) return (window._authReady && showLogin(), st(window._authReady ? 'Log in first (🔐).' : KEYMSG));
     try{
       if(uploads.length){ st('Finishing uploads…'); await Promise.all(uploads); uploads = []; }
+      await retryUps(OGW);
       st('Updating link preview…');
       const j = await (await gh(`index.html?ref=${GH.branch}`)).json();
       const html = decodeURIComponent(escape(atob(j.content.replace(/\n/g,''))));
@@ -4472,6 +4473,17 @@ ${img ? `<meta property="og:image" content="${attr(img)}">\n` : ''}<meta name="t
     const type = kind === 'cursor' ? 'image/png' : (kind === 'background' || kind === 'og') ? 'image/jpeg' : 'image/webp';
     return await new Promise(res => cvs.toBlob(b => res(b || file), type, .88));
   }
+  // send one picture; if GitHub refuses it, remember it so Save can try again (never save a link to a picture that isn't there)
+  async function sendPic(path, kind, blob){
+    try{ await gh(path, { method:'PUT', body: JSON.stringify({ message:`Add ${kind} picture`, content: await fileB64(blob), branch: GH.branch }) }); delete failedUps[path]; }
+    catch(err){ failedUps[path] = { kind, blob }; throw err; }
+  }
+  async function retryUps(data){
+    const used = JSON.stringify(data);
+    for(const [path, f] of Object.entries(failedUps)){ if(!used.includes(path)) continue;
+      st('Trying the picture again…');
+      try{ await sendPic(path, f.kind, f.blob); }catch(err){ throw new Error('a picture did not upload (' + err.message + '). Try Save again, or remove the picture.'); } }
+  }
   async function onUpload(e){
     const el = e.target, kind = el.dataset.up, file = el.files[0]; if(!file) return;
     if(!getTok()) return (window._authReady && showLogin(), st(window._authReady ? 'Log in first (🔐).' : KEYMSG));
@@ -4494,7 +4506,7 @@ ${img ? `<meta property="og:image" content="${attr(img)}">\n` : ''}<meta name="t
       if(kind === 'cursor' && !W.cursorHotspot) W.cursorHotspot = '0 0';
       if(kind === 'og' || plusKind) setTimeout(render, 50); else if(kind !== 'deco'){ changed(); setTimeout(render, 220); }
       st('Uploading to GitHub…');
-      await gh(path, { method:'PUT', body: JSON.stringify({ message:`Add ${kind} picture`, content: await fileB64(blob), branch: GH.branch }) });
+      await sendPic(path, kind, blob);
       st('✓ Uploaded. Press 💾 Save to make it live.');
     })().catch(err => st('Upload failed: ' + err.message));
     uploads.push(job); el.value = '';
@@ -4962,6 +4974,7 @@ ${img ? `<meta property="og:image" content="${attr(img)}">\n` : ''}<meta name="t
     try{
       $('epSave').disabled = true;
       if(uploads.length){ st('Finishing uploads…'); await Promise.all(uploads); uploads = []; }
+      await retryUps([W, SW]);
       st('Saving…');
       const siteData = siteDirty ? JSON.parse(JSON.stringify(SW)) : null;
       await saveSite(d => { if(siteData) d.site = siteData; d.themeEdits = d.themeEdits || {}; if(data) d.themeEdits[k] = data; else delete d.themeEdits[k];
@@ -4971,7 +4984,7 @@ ${img ? `<meta property="og:image" content="${attr(img)}">\n` : ''}<meta name="t
     }catch(err){ st('Save failed: ' + err.message); }
     finally{ $('epSave').disabled = false; }
   };
-  addEventListener('beforeunload', e => { if(JSON.stringify(EDITS[themeKey] || {}) !== JSON.stringify(lastSaved[themeKey] || {})){ e.preventDefault(); e.returnValue = ''; } });
+  addEventListener('beforeunload', e => { if(siteDirty || [...new Set([...Object.keys(EDITS), ...Object.keys(lastSaved)])].some(k => JSON.stringify(EDITS[k] || {}) !== JSON.stringify(lastSaved[k] || {}))){ e.preventDefault(); e.returnValue = ''; } });
   window._edAfterLogin = () => { if($('editPanel').classList.contains('open')) render(); };
   window._edSynced = d => { if(window.SITEF && !siteDirty) SW = JSON.parse(JSON.stringify(d.site || {})); lastSaved = JSON.parse(JSON.stringify(d.themeEdits || {})); if($('editPanel').classList.contains('open')) openEditor(); };
   // switching themes from 🎨 while the editor is open edits the new one
@@ -5564,7 +5577,7 @@ window.theater = { open: ownerPanel, join: joinBox, leave };
 })();
 </script>
 <!-- Vice City Nights phone (gta6 only): Snapmatic, Messages, Jobs, Photos - 2026-12-18 (was the 3-photo phone; that is now the Photos app) -->
-<link rel="stylesheet" href="vcphone/phone.css?v=3">
-<script src="vcphone/phone.js?v=10" defer></script>
+<link rel="stylesheet" href="vcphone/phone.css?v=4">
+<script src="vcphone/phone.js?v=11" defer></script>
 </body>
 </html>
